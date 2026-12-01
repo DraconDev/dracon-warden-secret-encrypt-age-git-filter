@@ -72,6 +72,7 @@ fn credential_defaults_encrypt_oauth_cache_without_unignoring_it() {
     let attrs = build_gitattributes_block(&policy).unwrap();
     assert!(attrs.contains("**/secrets/** filter=dracon diff=dracon merge=dracon"));
     let ignore = build_gitignore_block(&policy).unwrap();
+    assert!(ignore.lines().any(|line| line == "**/secrets/**"));
     assert!(!ignore.lines().any(|line| line == "!**/secrets/**"));
 
     let mut security = dracon_security_kit::WardenSecurity::new(None)
