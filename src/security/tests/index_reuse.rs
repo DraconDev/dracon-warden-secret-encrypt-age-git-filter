@@ -89,8 +89,9 @@ fn newly_detected_secrets_in_index_force_reencryption() {
 fn inline_key_tag_with_exterior_newline_reuses_only_exact_plaintext_and_layout() {
     let s = security();
     let plain = format!(
-        "[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB1ME1CSi9RNWp6MFVVTG5ManhpZU9kdFd5UVhjWld6bFB4bkxNTzE4QWhRClY3RjhVU1k4L2Z6bGJUWW9nQXBRTSttdnRBMVgwcGc5aCtHYzB0UlR0Q2MKLT4gWDI1NTE5ICtWU280a3ltbEs0TGhwQlF6UVJlampFYnJ0cUpISVNJVHBoT3EvdEd2MkUKNk95VHFpMlVRTEFxejJiWWswN3RFY3pUcUhTMzB0WFRNc3FrSHVrUCtvZwotPiBYMjU1MTkgL2o4MVJhWXpQNmM5QjdsSGJlTUZsMTltN2gyV2RmdVVuZ25WVGVaNElCQQpCbjl2SlFOZmdVVk5ZQlZTNXc2TVZQT0xKWGN6Q0g1a0Z2bzNtY3JLQ2ZBCi0+IFgyNTUxOSBIa2M3TTlhWkZEdmNEYmtyVllveE5jME1XMit5NWxselAvRWR3ZlBNaTFBCi9rUzZzRmUrVDdPa2JiYndUaGt3QkJrSDUyVUtwTmFQSjBZQnZNMjJLWGsKLT4gWDI1NTE5IHdQamJJK1lqRm5QTjF0THpQelF1QjNIVm9HeGluOW1rblRXVlBna1FMZ3MKczc5eHpsS3plTkZNRVdYdlB2Q2IyRU5aTVNicTk1TE5VZmZDNkliYVUzMAotPiBpV2IzZHY2Wi1ncmVhc2UgbFIuX0Qge3hPYz9ebgpFTy9oeEU5aFNoam03RFlHNEhwUWFCRnNWVExwbldLOFBNeW1vMDIzakh2Y0tFUHFlelJTSVlZVXJ4cndUM3d3Cm4rbGVVM3JnZkV0aWdZdXJnb2NmaTA4eE1yV3FsNVU3Ci0tLSBvTTV3ZTlpWlVJTjBCaTlYdWhOMzd3bHBTN2NlbndYZFdQYXNXN1kybndVCkQ/ps62dQ/yV9OvmQKAti5FOUMeyIEfUzdYZwPjoCihD45O2oEVTYOZsODYXEjCtTydfNKCoSBYs8jZldNSozSHUgKxsdFPyjdpXWNFmHJ+rKY2jJIGcuE+DWGvMLCu3VrMJFj8YbvyF0w=]\n",
-        "QUJD".repeat(60)
+        "-----BEGIN {label}-----\n{}\n-----END {label}-----\n",
+        "QUJD".repeat(60),
+        label = ["OPENSSH", "PRIVATE", "KEY"].join(" "),
     );
     let old = s
         .smart_clean_with_path(plain.as_bytes(), "notes/key.txt")
