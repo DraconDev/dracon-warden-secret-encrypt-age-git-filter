@@ -378,9 +378,16 @@ dracon-warden repair --strict
 - Public keys (*.pub)
 - Configuration files without secrets
 
+Credential directories named `secrets`, env files, credential JSON names such as
+`creds.json` and `oauth-client.json`, and PEM/key files are ignored by default.
+The clean filter encrypts the entire file when a matching file is staged,
+including both fields of an OAuth token cache. Use `protected_patterns` to
+explicitly track a credential path as ciphertext. Ignore rules take effect
+for new paths. Existing tracked files require a separate migration.
+
 ### Key Storage
 - Private keys stored in `~/.dracon/`
-- Keys are never committed to git
+- Managed identity paths are ignored by default. The clean filter refuses raw age identities.
 - Backup your keys! Loss means permanent data loss
 
 ## What Is in This Repo

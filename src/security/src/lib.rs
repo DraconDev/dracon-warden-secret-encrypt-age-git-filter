@@ -2010,12 +2010,12 @@ mod tests {
         // not shield structured tokens.
         let mut security = WardenSecurity::new(None)
             .unwrap()
-            .with_managed_patterns(vec!["secrets/*".to_string(), ".ssh/*".to_string()]);
+            .with_managed_patterns(vec!["protected/*".to_string(), ".ssh/*".to_string()]);
         security.add_memory_identity(age::x25519::Identity::generate());
         let secret = concat!("sk-", "abcdef0123456789abcdef0123456789").as_bytes();
         let tier2_only = br#"id: "mistralai/mistral-small-3.1-24b-instruct""#;
 
-        for path in ["secrets/api.key", ".ssh/id_ed25519"] {
+        for path in ["protected/api.txt", ".ssh/id_ed25519"] {
             let cleaned = security
                 .smart_clean_with_path(secret, path)
                 .expect("protected direct child should clean");
@@ -2029,7 +2029,7 @@ mod tests {
             );
         }
 
-        for path in ["secrets/team/api.key", ".ssh/work/id_ed25519"] {
+        for path in ["protected/team/api.txt", ".ssh/work/id_ed25519"] {
             // Tier-2-only content passes through: single-star must not
             // cross `/` for the protected gate.
             let cleaned = security
