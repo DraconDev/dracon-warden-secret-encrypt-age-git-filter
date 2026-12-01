@@ -11,7 +11,7 @@ use clap::{ArgAction, Parser, Subcommand};
 use dracon_security_kit::clear_managed_media_patterns_override;
 #[cfg(test)]
 use dracon_security_kit::clear_managed_patterns_override;
-use dracon_security_kit::path_matches_any_pattern;
+use dracon_security_kit::{CREDENTIAL_FILE_PATTERNS, path_matches_any_pattern};
 use dracon_security_kit::set_managed_media_patterns;
 use dracon_security_kit::set_managed_patterns;
 pub(crate) use dracon_security_kit::DraconWarden;
@@ -417,13 +417,7 @@ fn default_hygiene_patterns() -> Vec<String> {
         "**/.vite/".to_owned(),
         "**/.turbo/".to_owned(),
         "**/.cache/".to_owned(),
-        // Credential-bearing vaults are machine-local inputs. Keep new files
-        // out of Git while the encryption scope below still protects any
-        // tracked or explicitly staged file in these locations.
-        "**/secrets/**".to_owned(),
-        "**/data/ai/secrets/**".to_owned(),
-        "**/utilities/sync/secrets/**".to_owned(),
-        "**/utilities/sync/ai/secrets/**".to_owned(),
+
     ];
     // OPTION A (2026-11-07): shipped LLM session dumps are ignored by
     // default so the auto-commit daemon never stages them. They remain in
@@ -539,25 +533,14 @@ fn default_conversation_patterns() -> Vec<String> {
     .collect()
 }
 
-/// Credential-bearing paths that must be encrypted whenever they reach Git.
-/// These are deliberately encryption-only defaults, so adding a new local
-/// credential does not make it stageable by writing a `!` rule into
-/// `.gitignore`.
-fn default_credential_encryption_patterns() -> Vec<String> {
-    [
-        "**/secrets/**",
-        "**/data/ai/secrets/**",
-        "**/utilities/sync/secrets/**",
-        "**/utilities/sync/ai/secrets/**",
-        "**/keys/*.age",
-        "**/keys.archive/*.age",
-        "**/data/keys/*.age",
-        "**/*.env",
-        "**/*.env.*",
-    ]
-    .iter()
-    .map(|p| (*p).to_owned())
-    .collect()
+const PRIVATE_IDENTITY_PATTERNS: &[&str] =
+    &["**/keys/*.age", "**/keys.archive/*.age", "**/data/keys/*.age"];
+
+fn default_credential_patterns() -> impl Iterator<Item = String> {
+    CREDENTIAL_FILE_PATTERNS
+        .iter()
+        .chain(PRIVATE_IDENTITY_PATTERNS)
+        .map(|pattern| (*pattern).to_owned())
 }
 
 fn expand_tilde(raw: &str) -> PathBuf {
@@ -721,7 +704,7 @@ impl WardenPolicy {
         if patterns.is_empty() {
             return patterns;
         }
-        patterns.extend(default_credential_encryption_patterns());
+        patterns.extend(default_credential_patterns());
         for p in default_conversation_patterns() {
             patterns.push(p);
         }
@@ -1094,9 +1077,7 @@ fn build_gitignore_block_with_existing(
     // supplies an explicit hygiene list. This keeps new credentials out of
     // the daemon's commit-all staging path while encryption scope still
     // protects tracked or explicitly staged copies.
-    for p in default_credential_encryption_patterns() {
-        all_hygiene.insert(p);
-    }
+    all_hygiene.extend(default_credential_patterns());
 
     let mut lines = Vec::new();
     lines.push(BLOCK_BEGIN.to_string());
@@ -1166,7 +1147,7 @@ pub(crate) fn build_gitattributes_block(policy: &WardenPolicy) -> Result<String>
     // (ignored for staging, still filtered if tracked/force-added), so they
     // must carry `filter=dracon` declarations without `!` gitignore
     // negations. Plaintext exclusion is unchanged.
-    for p in policy.effective_encryption_patterns() {
+    for p in policy.effective_encryption_patterns().into_iter().chain(default_credential_patterns()) {
         if !plaintext_patterns.contains(&p) {
             protected_patterns.insert(p);
         }
@@ -5835,7 +5816,7 @@ canonical_secret_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA5OXR6RjVJc1pCcGsvcUUwOWFHMk5yVFowNTZNK2tiT1gzZVFRVmdWSDFVCndQOTB3am5hRFlrQzFDODFreWhOQ0doQ2RSbjE2VHJlaTdQTmUrMG1Db00KLT4gWDI1NTE5IElkam5HQmJOZDBJNVArdkxTcmVySjAxKzkyYzVzN2NxVVcwVjBiclMyWGcKRkplTEFRTlM5Qk10bXl3Z3VDTlp3RnVpQUwxRktRUzFXcHdhcGVpU0lrNAotPiBYMjU1MTkgcUc0Mzl4NnJ1OWhySDFOQXNFRFJtNHZva0ljTXpMaXhYcE9vZ3JLWUxWQQpSTVVJUEJkUStYS1ZuRzZLY0NTN2l5MHZrN3JpWWt6YTRWUzBhSUdSbzNRCi0+IFgyNTUxOSBwVkVJUnJYcGpuSFQrV1BUdkJxNnZpa1VCOHRRZEEvQnRwdk5TY3MrTnl3ClZGOUpmVHpwb0huWU1remlHYUpFUjNZRC91blJSVHhKQUtKNno2TXR1V1EKLT4gWDI1NTE5IGs3RXNmNFJiNGtJMlhzYzJ2S1NWQTVaT1VXenBQQ2lQNnFqSk8rS0EwU1UKa0ZiQUNDak80TXRpNE9hQlRlOUxPbTBoRXY3Tit0K0I3U2M5azQ5SEhJdwotPiAzeUktZ3JlYXNlIHVKa3MKZ2thWE1pNkJTcHo4Vi9Kb1ArQmdNOElyazZvTWdLT1FlSEhiSllrdnlFSFI1aXRBU21qS1dlZDVlOUEwWTFXRwpIOHp0STNkQU9oQVBZdStrZ2xoM1NQb2lzSjBSbjduL3pjWGhnTm9GCi0tLSBjemJKVExIMnYvVG4xRGRYbHhGV3ZkZVJQaFFRNjBNUFNkSnJYSkZVOVNRCgen1Wd2x229arSMG6c/8n79sw6tkxYNIIGp0kvKNBOvdTgGIvdij8HQjNgKWSPIsIJ1Tg8=]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB0NjB0dSsrMlljYUxkN0I0WUczT2JuY2hocDJGdCtZNCtxVVM4OHc3ekNjCnY2UlJXVzNQQk5xSnIyN2lNSFFqUktIc25xRlUwTjNKdC8rdGR4bVJMMUEKLT4gWDI1NTE5IGhhOHdwZXVKalhtTDNCSkh5RENDeTgxcklFSUtxZ3FDV0EvaFppRCtqVzQKY0NjL0dWKy82L3drS000QWdTYTBoRlZYWGExbm85RC8wZ2lDK1J0WHIycwotPiBYMjU1MTkgMFovcWpWUXZ2Wm1Ha053U3JXRWlSVDZoOWlMa3FOV0R3eUFRVXNScnlFTQpJY2hMUmpQL2RQVjZYdlc0Ky9sZVZkQTJHTFY3VXVGcmdHWjhjSi9naXN3Ci0+IFgyNTUxOSAxSmlJM3RRbkx3dUhzZzlpN2luNW8wZ01jWmhzNG90RlBzUU5QRk5leTFzCjlsTDBRTEFTTVdFTTFLbmhCRERCRm9sSGI4S2xGRkE4UFVJUU1wVVA1T1kKLT4gWDI1NTE5IGpwUDc3aWMwUWhvd2czSVBQdW5VSXd0b1Fmdkh5cG9xeDhFTFM4WkVxbkUKY0Z1MlZmZ0dkcllTZUR1N1loMWJVclVvc3g2WnFrUkcyQ3FFWi9YdlE3cwotPiBtVS1ncmVhc2UgeS4zIHpDIFQKMTFiOE05a2dJSldQcE5NUlFMQlRBUzJ2aXlRM3VpUU50ZlRYSjc2RFRXdFRESjl6Ci0tLSB4OGZHNVkwT0pSa1AvZSs2dk1leXcxd3B6WHZRS2l4REtVMGJqMzBCUjZzCs8j1V//VY2+T/vBV0JxfEqkqoI+Fw9uavFI6slKm9J/heICcW5Scwc1hTPuvkODn5fpsjM=]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.

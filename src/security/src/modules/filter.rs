@@ -215,6 +215,18 @@ pub fn path_matches_any_pattern(path_str: &str, patterns: &[String]) -> bool {
         .any(|pattern| git_attribute_pattern_matches(pattern, path_str))
 }
 
+/// Paths with credential material that must be encrypted as a whole.
+pub const CREDENTIAL_FILE_PATTERNS: &[&str] = &[
+    "**/secrets/**",
+    "**/*.env",
+    "**/*.env.*",
+    "creds.json",
+    "keys.json",
+    "oauth-client.json",
+    "*.pem",
+    "*.key",
+];
+
 /// ADDED 2026-09-30: true when `filename` (basename, not a path) is an LLM
 /// conversation/session export: Muse `conversation-<ts>.txt` and
 /// `trajectory-<ts>.json` (`muse export` default, RAW transcript),
@@ -252,6 +264,20 @@ impl WardenSecurity {
     }
 
     pub fn smart_clean_with_path(&self, content: &[u8], path_str: &str) -> Result<Vec<u8>> {
+        // A private age identity is a local trust anchor. Refuse it even
+        // when its path has a plaintext sibling or is outside policy scope.
+        anyhow::ensure!(
+            !std::str::from_utf8(content).is_ok_and(|text| text.lines().any(|line| {
+                let line = line.trim();
+                line.starts_with(concat!("AGE", "-SECRET", "-KEY-"))
+                    && line.parse::<age::x25519::Identity>().is_ok()
+            })),
+            "refusing to stage a plaintext private age identity in {path_str}"
+        );
+
+        let credential_file = CREDENTIAL_FILE_PATTERNS
+            .iter()
+            .any(|pattern| git_attribute_pattern_matches(pattern, path_str));
         // 0. Plaintext-sibling escape hatch: if `<path>.plaintext` exists in
         // the working tree, the user has explicitly opted this file in to
         // plaintext storage. Return content unchanged. See
@@ -270,7 +296,7 @@ impl WardenSecurity {
         // repo-relative paths with CWD at the repo root, so the
         // CWD-anchored fallback still matches. See
         // `is_hatched_via_path` for the full rule.
-        if is_hatched_via_path(path_str) {
+        if !credential_file && is_hatched_via_path(path_str) {
             return Ok(content.to_vec());
         }
 
@@ -311,7 +337,7 @@ impl WardenSecurity {
         // without disturbing the managed-patterns semantics — an empty
         // media list matches nothing (never legacy scan-everything),
         // and a legacy empty managed list still scans everything.
-        if !path_is_protected(path_str, &self.managed_patterns)
+        if !credential_file && !path_is_protected(path_str, &self.managed_patterns)
             && !path_matches_any_pattern(path_str, &self.media_patterns)
         {
             return match std::str::from_utf8(content) {
@@ -428,7 +454,7 @@ impl WardenSecurity {
         match std::str::from_utf8(content) {
             Ok(text_content) => {
                 // Full encryption for sensitive files that shouldn't leak structure
-                let is_full_encrypt = (is_sensitive_location
+                let is_full_encrypt = credential_file || (is_sensitive_location
                     && (filename.starts_with(".env")
                         || filename == "credentials"
                         || filename.starts_with(".bash_history")
@@ -510,7 +536,7 @@ impl WardenSecurity {
             }
             Err(_) => {
                 // Binary Data: Only encrypt if it is in a sensitive location
-                if is_sensitive_location {
+                if credential_file || is_sensitive_location {
                     // Don't double-encrypt
                     if content.starts_with(HEADER_V2_MAGIC)
                         || self.starts_with_any_secret_tag(content)
