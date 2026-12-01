@@ -51,6 +51,15 @@
 *.pyc -filter
 *.sqlite -filter
 *.db -filter
+**/*.env filter=dracon diff=dracon merge=dracon
+**/*.env.* filter=dracon diff=dracon merge=dracon
+**/data/ai/secrets/** filter=dracon diff=dracon merge=dracon
+**/data/keys/*.age filter=dracon diff=dracon merge=dracon
+**/keys.archive/*.age filter=dracon diff=dracon merge=dracon
+**/keys/*.age filter=dracon diff=dracon merge=dracon
+**/secrets/** filter=dracon diff=dracon merge=dracon
+**/utilities/sync/ai/secrets/** filter=dracon diff=dracon merge=dracon
+**/utilities/sync/secrets/** filter=dracon diff=dracon merge=dracon
 affiliate/.env.credentials.md filter=dracon diff=dracon merge=dracon
 apis/services/auth-api/.env.dev filter=dracon diff=dracon merge=dracon
 apis/services/billing-api/.env.dev filter=dracon diff=dracon merge=dracon

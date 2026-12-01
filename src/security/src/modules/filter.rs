@@ -296,7 +296,7 @@ impl WardenSecurity {
         // repo-relative paths with CWD at the repo root, so the
         // CWD-anchored fallback still matches. See
         // `is_hatched_via_path` for the full rule.
-        if !credential_file && is_hatched_via_path(path_str) {
+        if is_hatched_via_path(path_str) {
             return Ok(content.to_vec());
         }
 
@@ -337,7 +337,8 @@ impl WardenSecurity {
         // without disturbing the managed-patterns semantics — an empty
         // media list matches nothing (never legacy scan-everything),
         // and a legacy empty managed list still scans everything.
-        if !credential_file && !path_is_protected(path_str, &self.managed_patterns)
+        if !credential_file
+            && !path_is_protected(path_str, &self.managed_patterns)
             && !path_matches_any_pattern(path_str, &self.media_patterns)
         {
             return match std::str::from_utf8(content) {

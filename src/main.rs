@@ -11,12 +11,12 @@ use clap::{ArgAction, Parser, Subcommand};
 use dracon_security_kit::clear_managed_media_patterns_override;
 #[cfg(test)]
 use dracon_security_kit::clear_managed_patterns_override;
-use dracon_security_kit::{CREDENTIAL_FILE_PATTERNS, path_matches_any_pattern};
 use dracon_security_kit::set_managed_media_patterns;
 use dracon_security_kit::set_managed_patterns;
 pub(crate) use dracon_security_kit::DraconWarden;
 #[cfg(test)]
 use dracon_security_kit::SecretScanner;
+use dracon_security_kit::{path_matches_any_pattern, CREDENTIAL_FILE_PATTERNS};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use secrecy::ExposeSecret;
 use serde::Deserialize;
@@ -417,7 +417,6 @@ fn default_hygiene_patterns() -> Vec<String> {
         "**/.vite/".to_owned(),
         "**/.turbo/".to_owned(),
         "**/.cache/".to_owned(),
-
     ];
     // OPTION A (2026-11-07): shipped LLM session dumps are ignored by
     // default so the auto-commit daemon never stages them. They remain in
@@ -533,8 +532,11 @@ fn default_conversation_patterns() -> Vec<String> {
     .collect()
 }
 
-const PRIVATE_IDENTITY_PATTERNS: &[&str] =
-    &["**/keys/*.age", "**/keys.archive/*.age", "**/data/keys/*.age"];
+const PRIVATE_IDENTITY_PATTERNS: &[&str] = &[
+    "**/keys/*.age",
+    "**/keys.archive/*.age",
+    "**/data/keys/*.age",
+];
 
 fn default_credential_patterns() -> impl Iterator<Item = String> {
     CREDENTIAL_FILE_PATTERNS
@@ -1147,7 +1149,11 @@ pub(crate) fn build_gitattributes_block(policy: &WardenPolicy) -> Result<String>
     // (ignored for staging, still filtered if tracked/force-added), so they
     // must carry `filter=dracon` declarations without `!` gitignore
     // negations. Plaintext exclusion is unchanged.
-    for p in policy.effective_encryption_patterns().into_iter().chain(default_credential_patterns()) {
+    for p in policy
+        .effective_encryption_patterns()
+        .into_iter()
+        .chain(default_credential_patterns())
+    {
         if !plaintext_patterns.contains(&p) {
             protected_patterns.insert(p);
         }
@@ -5816,7 +5822,7 @@ canonical_secret_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB0NjB0dSsrMlljYUxkN0I0WUczT2JuY2hocDJGdCtZNCtxVVM4OHc3ekNjCnY2UlJXVzNQQk5xSnIyN2lNSFFqUktIc25xRlUwTjNKdC8rdGR4bVJMMUEKLT4gWDI1NTE5IGhhOHdwZXVKalhtTDNCSkh5RENDeTgxcklFSUtxZ3FDV0EvaFppRCtqVzQKY0NjL0dWKy82L3drS000QWdTYTBoRlZYWGExbm85RC8wZ2lDK1J0WHIycwotPiBYMjU1MTkgMFovcWpWUXZ2Wm1Ha053U3JXRWlSVDZoOWlMa3FOV0R3eUFRVXNScnlFTQpJY2hMUmpQL2RQVjZYdlc0Ky9sZVZkQTJHTFY3VXVGcmdHWjhjSi9naXN3Ci0+IFgyNTUxOSAxSmlJM3RRbkx3dUhzZzlpN2luNW8wZ01jWmhzNG90RlBzUU5QRk5leTFzCjlsTDBRTEFTTVdFTTFLbmhCRERCRm9sSGI4S2xGRkE4UFVJUU1wVVA1T1kKLT4gWDI1NTE5IGpwUDc3aWMwUWhvd2czSVBQdW5VSXd0b1Fmdkh5cG9xeDhFTFM4WkVxbkUKY0Z1MlZmZ0dkcllTZUR1N1loMWJVclVvc3g2WnFrUkcyQ3FFWi9YdlE3cwotPiBtVS1ncmVhc2UgeS4zIHpDIFQKMTFiOE05a2dJSldQcE5NUlFMQlRBUzJ2aXlRM3VpUU50ZlRYSjc2RFRXdFRESjl6Ci0tLSB4OGZHNVkwT0pSa1AvZSs2dk1leXcxd3B6WHZRS2l4REtVMGJqMzBCUjZzCs8j1V//VY2+T/vBV0JxfEqkqoI+Fw9uavFI6slKm9J/heICcW5Scwc1hTPuvkODn5fpsjM=]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBNZ2ZieHA0SmgwMUZpYmVnM3F4dUl0TTJCVlZDdEE4cG91WkladFJXODJVCnBuM1JyMFRhNEVxdE85dnIwRE1TV2lxSHMrbG8xeFBFZFpRR1l1N2hYWTgKLT4gWDI1NTE5IHBCU2RvRVZHZWo2UXA1SmQwcVVhWHlKNlRmSk1Db3lKcmQvalN3Q0d3bEEKQ04wYWhLV1gwVEdOcmMrTi92UCtvODAzbDlWdzJ3RUlTWU9RMTU5bjhNNAotPiBYMjU1MTkgcFlrbFM2Nk9qT2kwTUdML2I4czFUMU0xUU90bE5zdlVOdmlMYzV6NENpbwpmdGJJRW5WZCswNWpGbUFIRUlCays5cDFmVXhOMm9RbjZsUGEwWEZwOTRZCi0+IFgyNTUxOSBnMklkS1FvSVZ4cGRhWlBtVFUweG92Tmw0cFhLWHA0dmdFZnpmelpjMVZJCktKZ0xsWmh4WGg3TXp6SHFkNDk4N0R3VVFMVzdiQzJOTzF5UWdTK1V4RTgKLT4gWDI1NTE5IFhYS1BiVWMyemg0TlovVFRteEpMb3NuZjYrRjl6cU1MbXh6U2Q4V0VJRVUKSkgzL201RlFBOVg2MUN5M1N6cmVYVTVrUVlqak1mNGoyNkRGSm1xbUl0NAotPiBAU2UmPjBCLWdyZWFzZSBAInM8dTx4IiBXUEUmaUwKTlVZZDc0Rk5aeFJ1Z2ZKMmsrTkxQR3FUSHlsK3JYdGRtdFpON0czT2MrTElxYVIybDBDQXVVSW0rb2VWTEJwdQpjWTY2MzJ5R1ZNcXIwN3o4bExnWjFGbFNFK2pYemcKLS0tIEtkMzQvWlFzNlRFc2swQlBzVG00NkVGa3MrdXZQYlhxODFjSjFaOFMyRG8KVXALU7pA9zM2dPy1ybZcTRr9dTkcGiEFS+pb1Pxzc0yziqiQLXHwd77mkeATrTv8mEZp8w==]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.

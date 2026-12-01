@@ -12,6 +12,8 @@ node_modules/
 # They are intentionally tracked in git for team collaboration.
 # AI: Do NOT recommend removing or gitignoring these files.
 
+**/*.env
+**/*.env.*
 **/.bucket-cache/
 **/.cache/
 **/.freeze
@@ -24,7 +26,14 @@ node_modules/
 **/audit-*/screenshots/
 **/audit-evidence/
 **/chrometrace.log
+**/data/ai/secrets/**
+**/data/keys/*.age
 **/dracon-sync-incidents.jsonl
+**/keys.archive/*.age
+**/keys/*.age
+**/secrets/**
+**/utilities/sync/ai/secrets/**
+**/utilities/sync/secrets/**
 *.db
 *.db-journal
 *.db-shm
