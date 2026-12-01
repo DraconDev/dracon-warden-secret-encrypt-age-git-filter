@@ -82,6 +82,6 @@ fn credential_defaults_encrypt_oauth_cache_without_unignoring_it() {
     let encrypted = security
         .smart_clean_with_path(raw, "secrets/gsc/token.json")
         .unwrap();
-    assert!(encrypted.starts_with(br#"{"));
+    assert!(encrypted.starts_with(b"{"));
     assert!(encrypted.contains(&b"[DRACON_SECRET:"[..]));
 }
