@@ -1090,6 +1090,13 @@ fn build_gitignore_block_with_existing(
     for p in default_conversation_patterns() {
         all_hygiene.insert(p);
     }
+    // Credential vaults are always ignored, even when an installation
+    // supplies an explicit hygiene list. This keeps new credentials out of
+    // the daemon's commit-all staging path while encryption scope still
+    // protects tracked or explicitly staged copies.
+    for p in default_credential_encryption_patterns() {
+        all_hygiene.insert(p);
+    }
 
     let mut lines = Vec::new();
     lines.push(BLOCK_BEGIN.to_string());
@@ -5828,7 +5835,7 @@ canonical_secret_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBLN011SUNsSzY1S0VqdzVlWGxnZlRhais4YmtyY2JtRzFmYmdVTHN2S3dBCkJJU2Z1THBONHRNd2M2ZjdRV0Iwb0xCSmVpdkgzU1F0aVAzTDRJemVaeTAKLT4gWDI1NTE5IEtMZ0FDQ1B2ajM1d1gwR0FFaUxycFVZOUdUR3VXY21taURtWWk0clBHQXcKakJvZ3RScU14VXdXTVlvSVFIVWQ5TUdveWFPSjM0cklJWHl2R3BTYUp0awotPiBYMjU1MTkgZ3JpcWtrWDBwZjRFRWtiVWRrbnk1UDFlOXQwRVd3QXYwN2UwbG85TVBGWQpsMmR3R21oTW1ROWw1cEtYaXR0ZzlLNW1MVlRodWRvdkR2Z0pkYU85NkUwCi0+IFgyNTUxOSBIc0ZzQlY3bG1CcU5BQTJoT3dFcTlFYjVnY0V6dmlCN0k2WjE3S3RsdjB3CkFHS0VUVzZwdGw3VXo1QzNudVNOU3prNG9IQVhhVEVFU25UZllPajVjeU0KLT4gWDI1NTE5IGorYWdJY0JYb3hTR2dOWW0wbWNYVXY5aCsxSWJ5T3FCaTd0QUMyeHVOalEKSTAwVk9xaDlWSFVQK2kvOTRyQ2VSTEl2WXdIUXRKRHJORzFQd0dPWGpybwotPiBRMmtWPD0tZ3JlYXNlIEN8RiBOYyAsCktTOG44a01IdnZOaDNHNXhXL1h5ZWNxTnphR0hQeE1YckZXaUhtdGhxTGQvSFZhUkQ2UVluQ2ptdEZ5aWVWdVQKMGFRckI1cHhsNitQcWFJTCszZS9GNkRBaTAvRW5DUWxsRnMvZXcKLS0tIGdmc01EU3RLS05HZUNnRnVIdjhTNTNCYzRreU94KzZYNlg4V2dQdkl6elUKXpzX6R+NxJPldNVzvAOaOi1GlcJ6kT47KERn+4cJr6XjOp+eo/yc2Btl3B5dgf2GmrnSbQ==]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA5OXR6RjVJc1pCcGsvcUUwOWFHMk5yVFowNTZNK2tiT1gzZVFRVmdWSDFVCndQOTB3am5hRFlrQzFDODFreWhOQ0doQ2RSbjE2VHJlaTdQTmUrMG1Db00KLT4gWDI1NTE5IElkam5HQmJOZDBJNVArdkxTcmVySjAxKzkyYzVzN2NxVVcwVjBiclMyWGcKRkplTEFRTlM5Qk10bXl3Z3VDTlp3RnVpQUwxRktRUzFXcHdhcGVpU0lrNAotPiBYMjU1MTkgcUc0Mzl4NnJ1OWhySDFOQXNFRFJtNHZva0ljTXpMaXhYcE9vZ3JLWUxWQQpSTVVJUEJkUStYS1ZuRzZLY0NTN2l5MHZrN3JpWWt6YTRWUzBhSUdSbzNRCi0+IFgyNTUxOSBwVkVJUnJYcGpuSFQrV1BUdkJxNnZpa1VCOHRRZEEvQnRwdk5TY3MrTnl3ClZGOUpmVHpwb0huWU1remlHYUpFUjNZRC91blJSVHhKQUtKNno2TXR1V1EKLT4gWDI1NTE5IGs3RXNmNFJiNGtJMlhzYzJ2S1NWQTVaT1VXenBQQ2lQNnFqSk8rS0EwU1UKa0ZiQUNDak80TXRpNE9hQlRlOUxPbTBoRXY3Tit0K0I3U2M5azQ5SEhJdwotPiAzeUktZ3JlYXNlIHVKa3MKZ2thWE1pNkJTcHo4Vi9Kb1ArQmdNOElyazZvTWdLT1FlSEhiSllrdnlFSFI1aXRBU21qS1dlZDVlOUEwWTFXRwpIOHp0STNkQU9oQVBZdStrZ2xoM1NQb2lzSjBSbjduL3pjWGhnTm9GCi0tLSBjemJKVExIMnYvVG4xRGRYbHhGV3ZkZVJQaFFRNjBNUFNkSnJYSkZVOVNRCgen1Wd2x229arSMG6c/8n79sw6tkxYNIIGp0kvKNBOvdTgGIvdij8HQjNgKWSPIsIJ1Tg8=]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.
