@@ -89,19 +89,23 @@ fn newly_detected_secrets_in_index_force_reencryption() {
 fn inline_key_tag_with_exterior_newline_reuses_only_exact_plaintext_and_layout() {
     let s = security();
     let plain = format!(
-        "[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBIa2w1NFlLckdqbnR5NTZzMTNDZ2N4RVNReGIrZ29yR1hmd2t6dEZYRUNjCjlubUlsUU1vR1I3WDIyaldXUW9FOE8rQmJxRjRvOFdxcml5TTA1REtNcHcKLT4gWDI1NTE5IHF5ckhJODNhVmUxRXpTK2RTdWJKTjZkNG5YaXhwVWNJYjR0bzhyaFZBWDgKdjlTekZQcWx5cUNTQmI1ZlZibWl2bXdHTE52cHV5eWtweDBGNGhzdG1McwotPiBYMjU1MTkgbGVVZXFJdTZCd3dTMjJEUmFDeDVnK0ZhVFlYdnNSWVhDMXFIZm5nYkZsNApDcWM1eUZKNXlYbmpucExPU3dLaStwYTgxcnhUVlo1QnFIdnNETmJ1Z2pZCi0+IFgyNTUxOSByVG8xc2tkamFCTHdzcllERk1rZENRajVNSGdxaHBhN3BGTW55QmRIUjFjCmpRL0w1Zk5yVlVTQ0hUb3VDeUlUdGVaN3A4RzBob3VWUTVFMVdNbmpQQm8KLT4gWDI1NTE5IEc4bzNYZGlvenpscjdKVEpjUnMzcy9LZnJQcE5oOVN6dlVsRlo5ZmVoUzAKWGg5dS9RY21PSlBqNE4ySUtXR2FwZVF0NGdNdC9FdFZDakpCeFJLMXoyOAotPiAzdm48LWdyZWFzZSAnVigzIDM0SEY9Xmt6CmwrTWc0ZHpxQU5UWGU0aVZuSk1qNFRsME9vd0I5aW5kUGluaFVHRFE5ajdwT3ZPOW0xVVV3WmQ5dEdCSVBIYnMKd3BuTHpPWGhXQ3oyQVV3NVBkMU43Sm9xQkxrL3NvQXZaQ2lOenZ2RGoyc2dwRGltNCtSQUZESlNZQQotLS0gWVlTZnFVQzRZRStHVmxXKzBuSWpGY1hQVER5dmMvN0ZnQVFrQ1pUM0lRdwoXEO3lRyzZOrjWYLmmjccv3OLwfwJ8p4/IM7BXslbFWtZPEUHJwn5zEBv6BTZkcAlugBtCIIjnFawKhdcaQ7QRU2NrJM3OtayOMGtRCw3/vGAMksc/uf9OV/U7so/nuKAHaHyspKzlU06Y]\n",
+        "[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB1ME1CSi9RNWp6MFVVTG5ManhpZU9kdFd5UVhjWld6bFB4bkxNTzE4QWhRClY3RjhVU1k4L2Z6bGJUWW9nQXBRTSttdnRBMVgwcGc5aCtHYzB0UlR0Q2MKLT4gWDI1NTE5ICtWU280a3ltbEs0TGhwQlF6UVJlampFYnJ0cUpISVNJVHBoT3EvdEd2MkUKNk95VHFpMlVRTEFxejJiWWswN3RFY3pUcUhTMzB0WFRNc3FrSHVrUCtvZwotPiBYMjU1MTkgL2o4MVJhWXpQNmM5QjdsSGJlTUZsMTltN2gyV2RmdVVuZ25WVGVaNElCQQpCbjl2SlFOZmdVVk5ZQlZTNXc2TVZQT0xKWGN6Q0g1a0Z2bzNtY3JLQ2ZBCi0+IFgyNTUxOSBIa2M3TTlhWkZEdmNEYmtyVllveE5jME1XMit5NWxselAvRWR3ZlBNaTFBCi9rUzZzRmUrVDdPa2JiYndUaGt3QkJrSDUyVUtwTmFQSjBZQnZNMjJLWGsKLT4gWDI1NTE5IHdQamJJK1lqRm5QTjF0THpQelF1QjNIVm9HeGluOW1rblRXVlBna1FMZ3MKczc5eHpsS3plTkZNRVdYdlB2Q2IyRU5aTVNicTk1TE5VZmZDNkliYVUzMAotPiBpV2IzZHY2Wi1ncmVhc2UgbFIuX0Qge3hPYz9ebgpFTy9oeEU5aFNoam03RFlHNEhwUWFCRnNWVExwbldLOFBNeW1vMDIzakh2Y0tFUHFlelJTSVlZVXJ4cndUM3d3Cm4rbGVVM3JnZkV0aWdZdXJnb2NmaTA4eE1yV3FsNVU3Ci0tLSBvTTV3ZTlpWlVJTjBCaTlYdWhOMzd3bHBTN2NlbndYZFdQYXNXN1kybndVCkQ/ps62dQ/yV9OvmQKAti5FOUMeyIEfUzdYZwPjoCihD45O2oEVTYOZsODYXEjCtTydfNKCoSBYs8jZldNSozSHUgKxsdFPyjdpXWNFmHJ+rKY2jJIGcuE+DWGvMLCu3VrMJFj8YbvyF0w=]\n",
         "QUJD".repeat(60)
     );
     let old = s
-        .smart_clean_with_path(plain.as_bytes(), "secrets/key")
+        .smart_clean_with_path(plain.as_bytes(), "notes/key.txt")
         .unwrap();
     assert!(old.starts_with(b"[DRACON_SECRET:"));
+    assert!(
+        old.ends_with(b"]\n"),
+        "scanner keeps the PEM's exterior newline"
+    );
     assert_eq!(
         s.smart_smudge(std::str::from_utf8(&old).unwrap()).unwrap(),
         plain
     );
     assert_eq!(
-        s.clean_reusing_index(plain.as_bytes(), "secrets/key", Some(&old))
+        s.clean_reusing_index(plain.as_bytes(), "notes/key.txt", Some(&old))
             .unwrap(),
         old
     );
@@ -111,12 +115,18 @@ fn inline_key_tag_with_exterior_newline_reuses_only_exact_plaintext_and_layout()
         plain.replace("QUJD", "REVG"),
     ] {
         assert_ne!(
-            s.clean_reusing_index(edited.as_bytes(), "secrets/key", Some(&old))
+            s.clean_reusing_index(edited.as_bytes(), "notes/key.txt", Some(&old))
                 .unwrap(),
             old,
             "real content or exterior whitespace edits must remain visible"
         );
     }
+    assert_ne!(
+        s.clean_reusing_index(plain.as_bytes(), "secrets/key", Some(&old))
+            .unwrap(),
+        old,
+        "whole-file upgrade must move the exterior newline inside the encrypted payload"
+    );
 }
 
 #[test]
