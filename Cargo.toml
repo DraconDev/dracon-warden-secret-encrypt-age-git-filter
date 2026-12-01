@@ -1,6 +1,6 @@
 [package]
 name = "dracon-warden"
-version = "0.113.17"
+version = "0.113.18"
 edition = "2021"
 # See dracon-sync/Cargo.toml — workspace-wide MSRV, audit F84.
 rust-version = "1.89"
@@ -43,7 +43,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "ti
 # registry form by dropping `path`. Bumped to 0.4.0 with the crate's D3
 # breaking removal (the version MUST match the path dependency, or cargo
 # refuses the build).
-dracon-security-kit = { package = "dracon-security", version = "0.4.0", path = "src/security" }
+dracon-security-kit = { package = "dracon-security", version = "0.4.1", path = "src/security" }
 
 tempfile = "3"
 
