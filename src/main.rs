@@ -417,6 +417,13 @@ fn default_hygiene_patterns() -> Vec<String> {
         "**/.vite/".to_owned(),
         "**/.turbo/".to_owned(),
         "**/.cache/".to_owned(),
+        // Credential-bearing vaults are machine-local inputs. Keep new files
+        // out of Git while the encryption scope below still protects any
+        // tracked or explicitly staged file in these locations.
+        "**/secrets/**".to_owned(),
+        "**/data/ai/secrets/**".to_owned(),
+        "**/utilities/sync/secrets/**".to_owned(),
+        "**/utilities/sync/ai/secrets/**".to_owned(),
     ];
     // OPTION A (2026-11-07): shipped LLM session dumps are ignored by
     // default so the auto-commit daemon never stages them. They remain in
@@ -526,6 +533,27 @@ fn default_conversation_patterns() -> Vec<String> {
         // (`rollout-<ts>-<uuid>.jsonl`) copied into repos for audit work.
         "rollout-*.jsonl",
         "rollout-*.json",
+    ]
+    .iter()
+    .map(|p| (*p).to_owned())
+    .collect()
+}
+
+/// Credential-bearing paths that must be encrypted whenever they reach Git.
+/// These are deliberately encryption-only defaults, so adding a new local
+/// credential does not make it stageable by writing a `!` rule into
+/// `.gitignore`.
+fn default_credential_encryption_patterns() -> Vec<String> {
+    [
+        "**/secrets/**",
+        "**/data/ai/secrets/**",
+        "**/utilities/sync/secrets/**",
+        "**/utilities/sync/ai/secrets/**",
+        "**/keys/*.age",
+        "**/keys.archive/*.age",
+        "**/data/keys/*.age",
+        "**/*.env",
+        "**/*.env.*",
     ]
     .iter()
     .map(|p| (*p).to_owned())
@@ -693,6 +721,7 @@ impl WardenPolicy {
         if patterns.is_empty() {
             return patterns;
         }
+        patterns.extend(default_credential_encryption_patterns());
         for p in default_conversation_patterns() {
             patterns.push(p);
         }
@@ -5799,7 +5828,7 @@ canonical_secret_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBuSU5nK25wMFRlcFdCalN3ZERHQ3VUcFhFaTB3OC9nTVVaNWZNQzVKRFNVCkRiK09LdTE0THlIUGlLSkFYaXpqOW4wV1J6RXhkNnJOY3lucUsxbjBTRlEKLT4gWDI1NTE5IDhBSkRRcXhiY0diTzZiRlhXZFFHT0dYd05SSS9FblAwV3pBVmJCb2NyU0kKL25XTVhKRlg2L2c1MldLMkdsUlRPSjRwZUFnVWRXRXNCS2lMZnptR1RGTQotPiBYMjU1MTkgL3NQQ0hzUWtCNXdnakZOSFQwd3pMT2xzMFRzbS9BMDkydlpkYmNOc3NCZwp0RmdSUmtjYW5RZjlhWWVnNnRrMzhrdmdaZTYxd2hPdGtiZk12YVFmTjZzCi0+IFgyNTUxOSA1VGVmQlExMllzK2NPbVhLZUlIcXRsWlhsV0FFL3pCMzhGaTREbTduYm5rCnI5N3lialdjelFxMHpxZGgrMWx5RlNXTU52M3ZRbU4xbzZFbnpuMmpGSUUKLT4gWDI1NTE5IEh4TVdBcjhPNVMvVEhOc0c4NzZSa1kzbE9FZXZoM3dObVRPWE1oZjk0R2cKeFZrVUp6eVQ4Umd2WUhQZFR1YVMzYkg0MS9aYmdSNjlIdms4TmJVZ0FZZwotPiBNT2gtZ3JlYXNlIERSIT9DZTNTIE9RP29+MSB7MDEkIHoKdjQ5ZUFQTFN6QmNmR1VLTVJOaldIY3M4bi8zdURsU2Jsa0JCOXN4WEdTNXFaK0Q1YXRNaDA0bUVSSkRCRCsvRAplUmlpSVpaU1FaekgrcXJ1VlZXcwotLS0gRnNCSFdFYTRwaFM5TkZXQ0RSeW5EWis4WDhGS3E3UXJGeEMwUEhjRHVyUQqMu7skiFiR5x/4PDr4KdpPDbEXbuPPc5DADu9pIX19WOoYTiX88p+IwwZe7cuHKQWX2qZw]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBLN011SUNsSzY1S0VqdzVlWGxnZlRhais4YmtyY2JtRzFmYmdVTHN2S3dBCkJJU2Z1THBONHRNd2M2ZjdRV0Iwb0xCSmVpdkgzU1F0aVAzTDRJemVaeTAKLT4gWDI1NTE5IEtMZ0FDQ1B2ajM1d1gwR0FFaUxycFVZOUdUR3VXY21taURtWWk0clBHQXcKakJvZ3RScU14VXdXTVlvSVFIVWQ5TUdveWFPSjM0cklJWHl2R3BTYUp0awotPiBYMjU1MTkgZ3JpcWtrWDBwZjRFRWtiVWRrbnk1UDFlOXQwRVd3QXYwN2UwbG85TVBGWQpsMmR3R21oTW1ROWw1cEtYaXR0ZzlLNW1MVlRodWRvdkR2Z0pkYU85NkUwCi0+IFgyNTUxOSBIc0ZzQlY3bG1CcU5BQTJoT3dFcTlFYjVnY0V6dmlCN0k2WjE3S3RsdjB3CkFHS0VUVzZwdGw3VXo1QzNudVNOU3prNG9IQVhhVEVFU25UZllPajVjeU0KLT4gWDI1NTE5IGorYWdJY0JYb3hTR2dOWW0wbWNYVXY5aCsxSWJ5T3FCaTd0QUMyeHVOalEKSTAwVk9xaDlWSFVQK2kvOTRyQ2VSTEl2WXdIUXRKRHJORzFQd0dPWGpybwotPiBRMmtWPD0tZ3JlYXNlIEN8RiBOYyAsCktTOG44a01IdnZOaDNHNXhXL1h5ZWNxTnphR0hQeE1YckZXaUhtdGhxTGQvSFZhUkQ2UVluQ2ptdEZ5aWVWdVQKMGFRckI1cHhsNitQcWFJTCszZS9GNkRBaTAvRW5DUWxsRnMvZXcKLS0tIGdmc01EU3RLS05HZUNnRnVIdjhTNTNCYzRreU94KzZYNlg4V2dQdkl6elUKXpzX6R+NxJPldNVzvAOaOi1GlcJ6kT47KERn+4cJr6XjOp+eo/yc2Btl3B5dgf2GmrnSbQ==]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.
