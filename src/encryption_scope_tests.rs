@@ -58,3 +58,29 @@ fn encryption_only_scope_keeps_legacy_defaults_and_rejects_plaintext_conflicts()
         .to_string()
         .contains("both protected and plaintext"));
 }
+
+#[test]
+fn credential_defaults_encrypt_oauth_cache_without_unignoring_it() {
+    let policy: WardenPolicy = toml::from_str(
+        "protected_patterns = ['config/services.json']\nhygiene_patterns = ['**/secrets/**']\n",
+    )
+    .unwrap();
+    let effective = policy.effective_encryption_patterns();
+    assert!(effective.contains(&"**/secrets/**".into()));
+    assert!(effective.contains(&"**/*.env".into()));
+
+    let attrs = build_gitattributes_block(&policy).unwrap();
+    assert!(attrs.contains("**/secrets/** filter=dracon diff=dracon merge=dracon"));
+    let ignore = build_gitignore_block(&policy).unwrap();
+    assert!(!ignore.lines().any(|line| line == "!**/secrets/**"));
+
+    let mut security = dracon_security_kit::WardenSecurity::new(None)
+        .unwrap()
+        .with_managed_patterns(effective);
+    security.add_memory_identity(age::x25519::Identity::generate());
+    let raw = br#"{"access_token":"ya29.synthetic-oauth-token-value"}"#;
+    let encrypted = security
+        .smart_clean_with_path(raw, "secrets/gsc/token.json")
+        .unwrap();
+    assert!(encrypted.starts_with(b"[DRACON_SECRET:"));
+}
