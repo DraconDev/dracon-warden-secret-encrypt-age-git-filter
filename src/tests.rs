@@ -6118,6 +6118,39 @@ protected_patterns = ["secrets.json"]
     }
 
     #[test]
+    fn pre_commit_hygiene_allows_scoped_catalog_screenshot_sources() {
+        let (td, hook) = managed_hygiene_fixture("hygiene_catalog_sources");
+        let repo = td.path();
+        fs::create_dir_all(repo.join("web/games")).unwrap();
+        fs::write(
+            repo.join("web/games/.gitignore"),
+            "/static/games/screenshots/*\n!/static/games/screenshots/bladeandblast/\n/static/games/screenshots/bladeandblast/*\n!/static/games/screenshots/bladeandblast/*.webp\n",
+        )
+        .unwrap();
+        for path in [
+            "web/games/static/games/screenshots/bladeandblast/01-menu.webp",
+            "web/games/static/games/screenshots/bladeandblast/02-skirmish.webp",
+        ] {
+            stage_hygiene_fixture(repo, path);
+        }
+        let (status, text) = run_hook_args(repo, &hook, &[]);
+        assert!(
+            status.success(),
+            "scoped catalog screenshot sources must pass: {text}"
+        );
+        run_git_in(
+            repo,
+            &["config", "--local", "filter.dracon.required", "false"],
+        );
+        let (status, text) = run_hook_args(repo, &hook, &[]);
+        assert!(!status.success());
+        assert!(
+            text.contains("required is not true"),
+            "source permission must retain the security gate: {text}"
+        );
+    }
+
+    #[test]
     fn pre_commit_hygiene_distinguishes_exact_visual_inputs_from_frame_caches() {
         let (td, hook) = managed_hygiene_fixture("hygiene_visual_inputs");
         let repo = td.path();
