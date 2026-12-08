@@ -93,6 +93,23 @@ requires serial process-global mock tests in `.cargo/config.toml`; no assertion
 was weakened and that override is not the original gate. Component results are
 development evidence, not final coherent whole-workspace/release qualification.
 
+## Catalog screenshot sources — 2026-12-08
+
+The same distinction applies to explicitly versioned catalog screenshots under a
+nested source tree such as `web/games/static/games/screenshots/<game>/`. The
+rendered hook now accepts only a nested `.gitignore` rule that names the fixed
+`static/games/screenshots/` source subtree and a fixed file suffix; generic
+`screenshots/` paths, frame caches, scratch directories, and broad wildcard
+rules remain blocked. The source path is checked through Git's effective
+ignore result, and the normal Warden filter/security checks still run after
+this non-security classification.
+
+This fixes the catalog-capture workflow without turning screenshot directories
+into a blanket exemption. The regression
+`pre_commit_hygiene_allows_scoped_catalog_screenshot_sources` exercises a
+declared `.webp` source path and then proves that disabling the required
+security binding still fails.
+
 ## Limits
 
 This policy is about deliberate versioning of curated non-security evidence,
