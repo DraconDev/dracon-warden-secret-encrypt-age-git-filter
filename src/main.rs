@@ -5362,13 +5362,25 @@ cat > "$HYGIENE_TMP/inclusion" <<'DRACON_INCLUSION'
 # Arguments after the two bindings are Git's four NUL-delimited fields.
 [ "$#" -eq 6 ] || exit 1
 repo=$1 expected=$2 source=$3 line=$4 pattern=$5 path=$6
-[ "$path" = "$expected" ] && [ "$source" = .gitignore ] || exit 1
+[ "$path" = "$expected" ] || exit 1
+case "$source" in
+    .gitignore) ;;
+    */.gitignore)
+        # Versioned catalog screenshots are source assets, not regenerable
+        # frame caches. They are allowed only when a nested repository
+        # .gitignore names the fixed source subtree and file suffix.
+        case "$pattern" in
+            !/static/games/screenshots/*) ;;
+            *) exit 1 ;;
+        esac ;;
+    *) exit 1 ;;
+esac
 case "$line" in ''|*[!0-9]*) exit 1 ;; esac
 case "$pattern" in !*) pattern=${pattern#?} ;; *) exit 1 ;; esac
 pattern=${pattern#/}
 case "$pattern" in *'**'*|*/) exit 1 ;; esac
 case "$pattern" in
-    docs/screenshots/*) visual_source=1 ;;
+    docs/screenshots/*|static/games/screenshots/*) visual_source=1 ;;
     audit-evidence/*|*/audit-evidence/*) visual_source=0 ;;
     *) exit 1 ;;
 esac
@@ -5433,7 +5445,7 @@ for staged_path do
         scratch/*|scratch|*/scratch/*) ;;
         # Explicitly named root visual-test inputs are not frame caches.
         # Stronger scratch/chrome/audit-cache categories above still win.
-        docs/screenshots/*)
+        docs/screenshots/*|web/games/static/games/screenshots/*)
             if scoped_source_allowed; then continue; fi ;;
         screenshots/*|screenshots|*/screenshots/*) ;;
         audit-evidence/*|audit-evidence|*/audit-evidence/*)
@@ -5822,7 +5834,7 @@ canonical_secret_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBNZ2ZieHA0SmgwMUZpYmVnM3F4dUl0TTJCVlZDdEE4cG91WkladFJXODJVCnBuM1JyMFRhNEVxdE85dnIwRE1TV2lxSHMrbG8xeFBFZFpRR1l1N2hYWTgKLT4gWDI1NTE5IHBCU2RvRVZHZWo2UXA1SmQwcVVhWHlKNlRmSk1Db3lKcmQvalN3Q0d3bEEKQ04wYWhLV1gwVEdOcmMrTi92UCtvODAzbDlWdzJ3RUlTWU9RMTU5bjhNNAotPiBYMjU1MTkgcFlrbFM2Nk9qT2kwTUdML2I4czFUMU0xUU90bE5zdlVOdmlMYzV6NENpbwpmdGJJRW5WZCswNWpGbUFIRUlCays5cDFmVXhOMm9RbjZsUGEwWEZwOTRZCi0+IFgyNTUxOSBnMklkS1FvSVZ4cGRhWlBtVFUweG92Tmw0cFhLWHA0dmdFZnpmelpjMVZJCktKZ0xsWmh4WGg3TXp6SHFkNDk4N0R3VVFMVzdiQzJOTzF5UWdTK1V4RTgKLT4gWDI1NTE5IFhYS1BiVWMyemg0TlovVFRteEpMb3NuZjYrRjl6cU1MbXh6U2Q4V0VJRVUKSkgzL201RlFBOVg2MUN5M1N6cmVYVTVrUVlqak1mNGoyNkRGSm1xbUl0NAotPiBAU2UmPjBCLWdyZWFzZSBAInM8dTx4IiBXUEUmaUwKTlVZZDc0Rk5aeFJ1Z2ZKMmsrTkxQR3FUSHlsK3JYdGRtdFpON0czT2MrTElxYVIybDBDQXVVSW0rb2VWTEJwdQpjWTY2MzJ5R1ZNcXIwN3o4bExnWjFGbFNFK2pYemcKLS0tIEtkMzQvWlFzNlRFc2swQlBzVG00NkVGa3MrdXZQYlhxODFjSjFaOFMyRG8KVXALU7pA9zM2dPy1ybZcTRr9dTkcGiEFS+pb1Pxzc0yziqiQLXHwd77mkeATrTv8mEZp8w==]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBTbVZUZWJTaWhHTGxPRXVLaFRKOHZJcEtENTEzaHBuYTFzdXhhY1hod2dZCnV4RXlabGp2NE1NVE1DZFRXb1FTL1g4RFVzOHVJN3hpWkRZblFLTkEwNEUKLT4gWDI1NTE5IFljTERPZDlUNmRyTnU1UTdqOVZ0djlvdmJPT0NIeVhFWG5kdEt2UkpTQlUKM0s0KzJwSkYyQTlEU0N6azdVR2t4OWtTcWszTDhnSWd0YUVkUUhoNVpGawotPiBYMjU1MTkgYkExKzJRYU1yejdocU1NS09oRnpibjUxNm8xNHVUaGcvY0NlL0t4NUtoTQpHU1ZJZC8yS0xwa0JJOXZCK0ZyQnUzZ0FDY3dqUWRKcW00VWhDNGQzNm0wCi0+IFgyNTUxOSByc01VZGhBV2YxeXp2bVZBMWc3aFVSYVQ4K1M3a2pSbmtJeU9XZ3g0UmpBCmU2a3R6aU9YTmh3dzNtc2VqakJHYnExTzRQeDM5MXNUb0ZCMkhYbTNON1kKLT4gWDI1NTE5IG1xSW03Y1VZTWo2clU2SnVlVnk0ZDl0cndWODJFN3lkbldBVm1mSHUxQkkKdnczSnNOa1ZWcTd3R3ZJcGlkRTZ1bTFrN1dCVDRtaTRqdStQOGlMTVVkMAotPiA/T0NPLWdyZWFzZSBtbyszIFBwXmR4IHYrRSFkCi9LZkgxM0VlYm9DWlNzb1oyME1zWGFsemRTSHVpTFdYcGxUeDdEcWFPb1NtV3BBaHB0OE5JTGVzCi0tLSBEQ2tpaGwyNENYaDB4QVQ4VkxPaGJYWHI4ZThSYk52YXBQWlAzeUN6VXY0Cowk7JI+lFBvk3enN5Cv2Y99MmnwET1KMXMc7Walaoy8vssnMmctwQFoJ4L6QNyY36OumLw=]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.
