@@ -1645,7 +1645,7 @@ mod tests {
         );
         // A removal is a breaking change: the manifest must still be 0.4.x.
         assert!(
-            MANIFEST.contains("version = \"0.4.0\""),
+            MANIFEST.contains("version = \"0.4."),
             "dracon-security must stay on the 0.4 line that declares the D3 break"
         );
     }
