@@ -4,7 +4,7 @@ version = "0.113.18"
 edition = "2021"
 # See dracon-sync/Cargo.toml — workspace-wide MSRV, audit F84.
 rust-version = "1.89"
-license = "AGPL-3.0-only"
+license = "MIT"
 description = "Git filter encryption and repository hardening for secrets at rest"
 readme = "README.md"
 repository = "https://github.com/DraconDev/dracon-warden-secret-encrypt-age-git-filter"
