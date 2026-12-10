@@ -5,7 +5,7 @@ name = "dracon-security"
 # solely called) and `TeamManager::revoke_recipient`, plus the doc line
 # that advertised recipient revocation. For a 0.x crate the MINOR is the
 # breaking axis, so the removal moves 0.3 -> 0.4 (not a patch).
-version = "0.4.1"
+version = "0.4.2"
 edition = "2021"
 # See dracon-sync/Cargo.toml — workspace-wide MSRV, audit F84.
 rust-version = "1.89"
