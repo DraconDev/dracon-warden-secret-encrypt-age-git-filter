@@ -2619,13 +2619,15 @@ async fn run_cli() -> Result<()> {
                 let is_protected = |rel: &str| protected.is_match(rel);
                 let candidates = |repo: &Path| git_ls_files(repo).unwrap_or_default();
                 let status = crate::status_json::build_status(
-                    &policy_path,
-                    true,
-                    policy.deprecation_message(),
-                    repo_roots.clone(),
-                    explicit_discover.clone(),
-                    pubkey_path,
-                    &keys_dir,
+                    crate::status_json::PolicyFacts {
+                        policy_path: &policy_path,
+                        policy_valid: true,
+                        deprecation: policy.deprecation_message(),
+                        repo_roots: repo_roots.clone(),
+                        discovery_roots: explicit_discover.clone(),
+                        pubkey_path,
+                        keys_dir: &keys_dir,
+                    },
                     &repos,
                     &is_protected,
                     &candidates,
@@ -5888,7 +5890,7 @@ canonical_secret_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBEN1A5R2NpWFBuek5wb1h4RlhZdDVrcGp6dzFJUHFsSU1qbTlBMEpoVVQwCkN5TFk0QW04dUFzYmNubXhycFZ6SEs2a1BnSysxYXp6bXI3WnM1U2RxdjAKLT4gWDI1NTE5IGc1UlRLclNMd25lclpmbnF6dnl0T2dFRXdHSW9nOThjNWtjQ3JoeWJSQVUKU2h0TDZMSHI0c1pJUUxmaGF1QlM3dXBqeExHcWRPa2JPTTFpaGhHNEkyUQotPiBYMjU1MTkgM0JvQzdyTlN5RXN4SXNTZHRaSGUyNTlqWmNKcHdPVHFDT2JPVmhiTTlpQQpPamZXTk5uK21PZWhCdVgycWQxQ1llOG1RRGV5WGhTeEU0cjljQ3hHS1lJCi0+IFgyNTUxOSByOXdyQXQ4YTBHcnAxc21WQVc2bXhZV1NydVY1eWQ2TUlHaUlIMmJYRWc4CnBiNEpscVlQVTYxVlNjM3JZN1R0c0lhN29YbzlXbENWQ0NxZDRGMjIwZGsKLT4gWDI1NTE5IHpBTUVld1MrUzhkUk1DclRKdzRFSk9wV1Y1TmkrYS9SbDNDMGwrdjdJeXcKR1IraTk4OC9yMUhhVE5CMlJWTitPZTFlVHZEUXBqa096U3grSDRLZ2h0awotPiAqIWZGZX1NZC1ncmVhc2UgZnQ7IEZgQSBtaT5weCYoMyBbKmVPNQpTalJGa05VaklrclJSU1EKLS0tIGxtQ1JTaTNCanlySXdhZnpyaUVyK3JqSVpvK3NnS05OWHBBL2JIMWFZVVUKlkMiE8Bgwxa/rDabHWANs+c1UpnsKTm03rj7+eJAC/ewJqguitBCv5f84Z9aQ9i7wl6S8g==]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBGeGg2TlR1MVB0ZkVraVVlTHV0cEIwajVmeUp6bFR1OFQvaGV6SFJYQndNCmpSUWxiS1VqNkYwNzF5QXhGK05sNmlac3FFZkRUd0c4WVNLSjJvR3MrZzAKLT4gWDI1NTE5IGx0Ykl3bjJhbHRab2ppeVduQ0VEY1VtNHJvNC9tRDNCZ1h0cHFYd3EyeTAKc0RTWi9vR1haaTV2bURadGJ2cENRazhaT0hXOVQra2NJUFdZSlBTVHhuWQotPiBYMjU1MTkgTHlFa09taVkxVDlYZVdKQm1YSEs4aUdzdzliOG9US3F0ek9EeWJaZHVYZwoyNFAydWRWUCtXbFlTVENpd0hLRm9JMHdlVFR4aW5pS2duZTRwdkNmQTRnCi0+IFgyNTUxOSBQekY5M1JFWmFKQURtK1c2S2tWamMxY0J0MjJUekxhTTdDUE5JOEFGU0RvCkhpOW1qVCs0SmdCdWI2Y3ZnMnpoVXF4d0ZZeGFhWHNmUFUyOWd4dEkwbTgKLT4gWDI1NTE5IGwwYVhuTjQzUVg3ejExaCswTFVGMlA3aVBCOWI3R3ZxVE53c25JbU9tbmMKSC9qUXZ4WEh3V3dscHUyR3I5amRNdk14MzFjWEpJWDNYMklrU2FVc0NVbwotPiApaTsqdnJULWdyZWFzZQpBdXdHSStYR2U5ZzFyV2cKLS0tIENQZlh3S0lHbS90VVhTclFsTHBPc0hhbkMvSUxKNjFaUy82M0ZNQm5qUDQKFqKEVhSpdMBbDe31rnYbKU92kll0RVkJ6LG7cqKAnncRTndshGHv/ki6o7lMwHqPk/m23Q==]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.

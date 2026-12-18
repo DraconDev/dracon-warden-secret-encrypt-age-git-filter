@@ -8,7 +8,7 @@
 //!   - the findings scan stays bounded and ignores `.git`/binary noise.
 
 use super::status_json::{
-    build_status, dracon_filter_state, hooks_state, keys_index, render, scan_repo_markers,
+    build_status, PolicyFacts, dracon_filter_state, hooks_state, keys_index, render, scan_repo_markers,
     ScanBudget, ScanLimits, EXPECTED_HOOKS,
 };
 use std::fs;
@@ -48,13 +48,15 @@ fn status_document_is_valid_json_with_the_console_keys() {
     );
 
     let status = build_status(
-        Path::new("/tmp/policy.toml"),
-        true,
-        None,
-        vec![PathBuf::from("/home/dracon/Dev")],
-        vec![],
-        None,
-        &keys,
+        PolicyFacts {
+            policy_path: Path::new("/tmp/policy.toml"),
+            policy_valid: true,
+            deprecation: None,
+            repo_roots: vec![PathBuf::from("/home/dracon/Dev")],
+            discovery_roots: vec![],
+            pubkey_path: None,
+            keys_dir: &keys,
+        },
         std::slice::from_ref(&repo),
         &|_rel| true,
         &|_repo| Vec::new(),
@@ -102,13 +104,15 @@ fn findings_report_the_path_but_never_the_secret_bytes() {
     fs::create_dir_all(&keys).expect("keys dir");
 
     let status = build_status(
-        Path::new("/tmp/policy.toml"),
-        true,
-        None,
-        vec![],
-        vec![],
-        None,
-        &keys,
+        PolicyFacts {
+            policy_path: Path::new("/tmp/policy.toml"),
+            policy_valid: true,
+            deprecation: None,
+            repo_roots: vec![],
+            discovery_roots: vec![],
+            pubkey_path: None,
+            keys_dir: &keys,
+        },
         std::slice::from_ref(&repo),
         &|rel| rel.ends_with(".env"),
         &|_repo| vec!["config/.env".to_string()],

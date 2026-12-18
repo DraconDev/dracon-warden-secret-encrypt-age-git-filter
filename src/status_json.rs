@@ -363,15 +363,22 @@ impl ScanBudget {
     }
 }
 
+/// Everything the caller already resolved from the policy. Grouped into one
+/// struct so `build_status` stays inside the lint's argument budget and the
+/// call site reads as policy facts + scan inputs.
+pub(crate) struct PolicyFacts<'a> {
+    pub policy_path: &'a Path,
+    pub policy_valid: bool,
+    pub deprecation: Option<String>,
+    pub repo_roots: Vec<PathBuf>,
+    pub discovery_roots: Vec<PathBuf>,
+    pub pubkey_path: Option<PathBuf>,
+    pub keys_dir: &'a Path,
+}
+
 /// Build the document from already-resolved policy facts plus a bounded scan.
 pub(crate) fn build_status(
-    policy_path: &Path,
-    policy_valid: bool,
-    deprecation: Option<String>,
-    repo_roots: Vec<PathBuf>,
-    discovery_roots: Vec<PathBuf>,
-    pubkey_path: Option<PathBuf>,
-    keys_dir: &Path,
+    facts: PolicyFacts<'_>,
     repos: &[PathBuf],
     is_protected: &dyn Fn(&str) -> bool,
     candidates: &dyn Fn(&Path) -> Vec<String>,
@@ -409,32 +416,35 @@ pub(crate) fn build_status(
     }
 
     let hooks = hooks_state(global_hooks_path());
-    let index = keys_index(keys_dir);
+    let index = keys_index(facts.keys_dir);
 
     Ok(WardenStatus {
         generated_at: now_rfc3339(),
         version: env!("CARGO_PKG_VERSION").to_string(),
         policy: StatusPolicy {
-            path: policy_path.display().to_string(),
-            valid: policy_valid,
-            deprecation,
+            path: facts.policy_path.display().to_string(),
+            valid: facts.policy_valid,
+            deprecation: facts.deprecation,
         },
         roots: StatusRoots {
-            repo_roots: repo_roots
+            repo_roots: facts
+                .repo_roots
                 .iter()
                 .map(|path| path.display().to_string())
                 .collect(),
-            discovery_roots: discovery_roots
+            discovery_roots: facts
+                .discovery_roots
                 .iter()
                 .map(|path| path.display().to_string())
                 .collect(),
         },
         identity: StatusIdentity {
-            pubkey_path: pubkey_path
+            pubkey_path: facts
+                .pubkey_path
                 .as_ref()
                 .map(|path| path.display().to_string())
                 .unwrap_or_else(|| "NOT_FOUND (set DRACON_OWNER_PUBKEY)".to_string()),
-            pubkey_present: pubkey_path.as_ref().map(|p| p.exists()).unwrap_or(false),
+            pubkey_present: facts.pubkey_path.as_ref().map(|p| p.exists()).unwrap_or(false),
         },
         hooks,
         index,
