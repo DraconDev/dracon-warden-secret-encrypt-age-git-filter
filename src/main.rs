@@ -3,6 +3,7 @@
 //! Dracon Warden — security hardening and encryption daemon.
 
 mod print;
+mod status_json;
 mod storage;
 
 use anyhow::{Context, Result};
@@ -278,7 +279,17 @@ enum Command {
         max_bytes: u64,
     },
     /// Show resolved policy path and repo roots.
-    Status,
+    Status {
+        /// Emit machine-readable JSON (stable schema consumed by the
+        /// sync console: policy, roots, identity, hooks, index,
+        /// managed_repos, findings).
+        #[arg(long)]
+        json: bool,
+        /// Cap how many repositories the read-only marker scan visits.
+        /// Bounded on purpose: status must stay a status command.
+        #[arg(long, default_value_t = 50)]
+        findings_limit: usize,
+    },
     /// Run one hardening pass and exit.
     Once {
         /// Optional repo path to harden. If omitted, hardens repos in warden discovery scope.
@@ -2570,7 +2581,10 @@ async fn run_cli() -> Result<()> {
                 }
             }
         }
-        Command::Status => {
+        Command::Status {
+            json,
+            findings_limit,
+        } => {
             let policy_path = resolve_policy_path_local()?;
             let policy = WardenPolicy::load(&policy_path)?;
             policy.validate()?;
@@ -2582,7 +2596,39 @@ async fn run_cli() -> Result<()> {
                 .into_iter()
                 .filter(|p| !repo_roots.contains(p))
                 .collect();
-            let pubkey = resolve_local_pubkey_path()
+            let pubkey_path = resolve_local_pubkey_path();
+
+            // ADDED 2026-12-18 (sync-console goal): `status --json` is the
+            // console's warden source. It answers a WIDER question than the
+            // table below (hooks, key index, managed repos, bounded marker
+            // findings), so it computes its own snapshot instead of
+            // re-rendering the table rows. Secret bytes are never read:
+            // see src/status_json.rs.
+            if json {
+                let repos = discover_git_repos_local(&effective_discovery_roots(&policy));
+                let keys_dir = dirs::home_dir()
+                    .map(|home| home.join(".dracon/data/keys"))
+                    .unwrap_or_else(|| PathBuf::from(".dracon/data/keys"));
+                let limits = crate::status_json::ScanLimits {
+                    max_repos: findings_limit.max(1),
+                    ..crate::status_json::ScanLimits::default()
+                };
+                let status = crate::status_json::build_status(
+                    &policy_path,
+                    true,
+                    policy.deprecation_message(),
+                    repo_roots.clone(),
+                    explicit_discover.clone(),
+                    pubkey_path,
+                    &keys_dir,
+                    &repos,
+                    limits,
+                )?;
+                println!("{}", crate::status_json::render(&status)?);
+                return Ok(());
+            }
+
+            let pubkey = pubkey_path
                 .map(|p| p.display().to_string())
                 .unwrap_or_else(|| "NOT_FOUND (set DRACON_OWNER_PUBKEY)".to_string());
 
@@ -5835,7 +5881,7 @@ canonical_secret_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBYMTk5eG5YZ24xblVNNC9tUEZtYkZwZlVHc0MvemJjcG9nMHZ5Zitoa0V3CjBvWCtjS0Z4OVN2QnJzOS8wVUE3bS9UTHcxSnBUL1BkSHBGaDIvS3VBNG8KLT4gWDI1NTE5IDNGUnV1UlBkbFAreStBME9NK2lTTmFMNWhGcDVLclc3eDVIRlpWbnhLelkKbXBQQ2M3K1l2RUlJWk5RMWxKZDdVK0I0b0xQdmdGd3l4NUEvZkV1TlRZVQotPiBYMjU1MTkgTis0blRSSmNGSExYUTd1MEozaWtsYUhTQUx0SEI5RjBoaUgxLy8yelFUZwp6NWtqd0JBY2RaaXU1SGprOXpjZ1QrZkErWjcwLzBGR3d1YjQwMm9IRGU4Ci0+IFgyNTUxOSBSU21veHIwcDY4eWxrWTFpRmZKMFZGZ28yc3JBb29KVzhBRG4wOHY2bG1NCmRReUlhS1YwekIvRGl5OVdrekJXQkkxcktKWFZCODVGS2MrR3lHZFlYVk0KLT4gWDI1NTE5IER2MzFHQnNKTlJYMnR0WVp5QlU4cnJ2YW1UY0FheGNhQmpyZDMwQW1jQ0EKb2RKUDFzcld1SmE3RXFQcnJjMDkzaEJLbCtrV3NpM3hJN1dBcEc2RFV3SQotPiAkSTY6cHEtZ3JlYXNlIDEKYXk0RGpCWmdjY25zSnBiQjhmc29aTjVUVzBNCi0tLSBqKzFVQ2tMMklMRXpjMldWeXNHbkRoSURqK1U5S2pEbGdyK3A0eFNEcHpBCqhJlRSp6Y7EmOZW+RWQMeMnRHRuFmnj5RKCLWkQuYH1fBbfk3TobMEqY//iaEVqW+NVvFA=]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA1WmEyOHBndFdNVHRwNXgyVThhZ04vQktReHpkeEVBQXFHQnlDb1lrR0ZjClJYMFQwNUpIT1FPZWhCeVV6cXMrYUNKc2NvUnQwMEUrVmJNOFdTRjg1T28KLT4gWDI1NTE5IEZVNlpSSWIyQ0ZuTTJTMzMrTFFHWTVVZmMzK1VMb3Y4aDk2aDJNUU1TRVEKU3p3OW10QjZyL3ptNUVPTHBEZEY3LzhqR1ZZREN1cm1VQVZuT2cxZUFMUQotPiBYMjU1MTkgNEVrdFFoYlZDOVNKd01ScVZpNlUwQm56NVd6ZUh3UFByaFdJMmNZeTZtawp0TGw2aDFoRER1VUVtL0RoSmphNEh0TTd5ZTFoOXd4YnE4Vmg0UEQwMG44Ci0+IFgyNTUxOSBiRHdqTi9ERDVqbzZ0RWRxRlVTYlZOM0tMZnozTDhxam9RVzFFVXNNQ3lvCldFT0xaVnlzRng0U3I4T0dETEc3K21wMGZLaVZGZjIzNUgyblkvb042MmMKLT4gWDI1NTE5IHBCbXZHSGNFUTkvYWY5S25qVC9HQS9iVTZjd3RJZUxEWEVaN0lNNGdBV1UKbVBEOGtpdSs2OHRJTFB6MDBtZnA5bmJ1eHNXdmdueGg2RHVvUjMzZXBIUQotPiAvUE9KUS1ncmVhc2UgdiZwOzFBIC8gRiE8YiBFCno5VC9ZU0FySll2UndiWXN1LzJKNVp2TkN4OGR2MzZEQVlUSHFKVQotLS0gV25LNzVlSXQ4YXZOR1J1OUYvV2tjYkw0OHE5cnpZRkJBdGppSHhPMFVkZwqpHUpawQvlZrcwoY0aNiA1AURnuSu0556VgP38/2DK6Vy+OTNp2Y5IXhv5RwCgKFq8jBS4]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.
@@ -6684,6 +6730,8 @@ fn install_hooks_for_repo(repo: &Path) -> Result<()> {
 mod encryption_scope_tests;
 #[cfg(test)]
 mod prepush_failclosed_tests;
+#[cfg(test)]
+mod status_json_tests;
 #[cfg(test)]
 mod tests;
 // end-to-end test: 2026-06-21T12:26:19Z — verify daemon still auto-pushes after .gitignore change
