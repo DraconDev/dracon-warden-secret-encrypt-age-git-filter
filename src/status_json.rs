@@ -74,7 +74,37 @@ pub(crate) struct StatusHooks {
     pub expected: Vec<String>,
     pub installed: Vec<String>,
     pub missing: Vec<String>,
+    /// Repo-local `.git/hooks` fallback state. Warden installs global hooks,
+    /// but `setup-hooks --local` and the pre-existing per-repo installs are a
+    /// SECOND enforcement path: the global wrapper chains `$LOCAL_HOOK`, so a
+    /// repo whose local hooks vanished still runs unguarded. Reporting only
+    /// the global path would hide exactly that regression.
+    pub local: StatusLocalHooks,
 }
+
+#[derive(Debug, Serialize, Default, Clone, PartialEq, Eq)]
+pub(crate) struct StatusLocalHooks {
+    /// Repos whose `.git/hooks` holds at least one warden-owned hook.
+    pub installed: usize,
+    /// Repos whose local hook set covers every hook warden installs.
+    pub complete: usize,
+    pub repos_checked: usize,
+    /// Bounded sample of repos carrying local hooks (path + which ones).
+    pub repos: Vec<StatusLocalHookRepo>,
+    /// True when the sample list hit `LOCAL_HOOK_SAMPLE_LIMIT`.
+    pub capped: bool,
+}
+
+#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+pub(crate) struct StatusLocalHookRepo {
+    pub repo: String,
+    pub hooks_dir: String,
+    pub installed: Vec<String>,
+    pub missing: Vec<String>,
+}
+
+/// How many repos the local-hook sample names before it stops listing them.
+pub(crate) const LOCAL_HOOK_SAMPLE_LIMIT: usize = 20;
 
 #[derive(Debug, Serialize)]
 pub(crate) struct StatusKeyIndex {
@@ -143,7 +173,51 @@ pub(crate) fn hooks_state(hooks_path: Option<PathBuf>) -> StatusHooks {
         expected,
         installed,
         missing,
+        local: StatusLocalHooks::default(),
     }
+}
+
+/// Classify each repo's LOCAL hooks without ever writing: a hook counts only
+/// when the file exists AND carries a warden marker (a user hook is not
+/// warden enforcement). Bounded by `LOCAL_HOOK_SAMPLE_LIMIT`.
+pub(crate) fn local_hooks_state(repos: &[PathBuf]) -> StatusLocalHooks {
+    let mut state = StatusLocalHooks {
+        repos_checked: repos.len(),
+        ..StatusLocalHooks::default()
+    };
+    for repo in repos {
+        let Some(hooks_dir) = crate::common_hooks_dir(repo) else {
+            continue;
+        };
+        let mut installed = Vec::new();
+        let mut missing = Vec::new();
+        for hook in EXPECTED_HOOKS {
+            let path = hooks_dir.join(hook);
+            if crate::is_warden_hook(&path) || crate::is_legacy_warden_hook(&path) {
+                installed.push(hook.to_string());
+            } else {
+                missing.push(hook.to_string());
+            }
+        }
+        if installed.is_empty() {
+            continue;
+        }
+        state.installed += 1;
+        if missing.is_empty() {
+            state.complete += 1;
+        }
+        if state.repos.len() < LOCAL_HOOK_SAMPLE_LIMIT {
+            state.repos.push(StatusLocalHookRepo {
+                repo: repo.display().to_string(),
+                hooks_dir: hooks_dir.display().to_string(),
+                installed,
+                missing,
+            });
+        } else {
+            state.capped = true;
+        }
+    }
+    state
 }
 
 #[cfg(unix)]
@@ -415,7 +489,8 @@ pub(crate) fn build_status(
         }
     }
 
-    let hooks = hooks_state(global_hooks_path());
+    let mut hooks = hooks_state(global_hooks_path());
+    hooks.local = local_hooks_state(repos);
     let index = keys_index(facts.keys_dir);
 
     Ok(WardenStatus {

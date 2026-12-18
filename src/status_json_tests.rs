@@ -8,8 +8,8 @@
 //!   - the findings scan stays bounded and ignores `.git`/binary noise.
 
 use super::status_json::{
-    build_status, PolicyFacts, dracon_filter_state, hooks_state, keys_index, render, scan_repo_markers,
-    ScanBudget, ScanLimits, EXPECTED_HOOKS,
+    build_status, dracon_filter_state, hooks_state, keys_index, local_hooks_state, render,
+    scan_repo_markers, PolicyFacts, ScanBudget, ScanLimits, EXPECTED_HOOKS,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -250,4 +250,108 @@ fn findings_scan_is_bounded_by_the_limits() {
     let found = scan_repo_markers(&repo, &|_rel| true, &|_repo| candidates.clone(), &mut budget);
     assert!(found.len() < 20, "byte budget should truncate, got {found:?}");
     assert!(budget.capped, "truncation must be reported as capped");
+}
+
+/// The objective asks for "global/local hook install state": the global
+/// `core.hooksPath` is only one of two enforcement paths, because the global
+/// wrapper chains the repo's own hook. A repo whose local warden hooks were
+/// deleted runs unguarded even with a perfect global directory, so the
+/// document must name partial local sets instead of reporting a single
+/// global "installed 3/3" that hides them.
+#[test]
+fn local_hook_state_reports_partial_and_foreign_hook_sets() {
+    let temp = tempfile::TempDir::new().expect("tmpdir");
+
+    // A repo with a partial warden-owned local set: pre-commit + pre-push
+    // carry the marker, pre-rebase is absent.
+    let partial = temp.path().join("partial");
+    let hooks = partial.join(".git/hooks");
+    fs::create_dir_all(&hooks).expect("hooks dir");
+    write(&hooks.join("pre-commit"), "# dracon-warden-managed-hook-v1\nexec true\n");
+    write(&hooks.join("pre-push"), "# dracon-warden-managed-hook-v1\nexec true\n");
+
+    // A repo whose hooks belong to the user, not to warden.
+    let foreign = temp.path().join("foreign");
+    let foreign_hooks = foreign.join(".git/hooks");
+    fs::create_dir_all(&foreign_hooks).expect("hooks dir");
+    write(&foreign_hooks.join("pre-commit"), "#!/bin/sh\n# user hook\nexit 0\n");
+
+    // A repo with a complete warden-owned set.
+    let complete = temp.path().join("complete");
+    let complete_hooks = complete.join(".git/hooks");
+    fs::create_dir_all(&complete_hooks).expect("hooks dir");
+    for hook in EXPECTED_HOOKS {
+        write(
+            &complete_hooks.join(hook),
+            "# dracon-warden-managed-hook-v1\nexec true\n",
+        );
+    }
+
+    let repos = vec![partial.clone(), foreign.clone(), complete.clone()];
+    let state = local_hooks_state(&repos);
+
+    assert_eq!(state.repos_checked, 3);
+    assert_eq!(state.installed, 2, "only warden-owned sets count");
+    assert_eq!(state.complete, 1, "only the full set is complete");
+    assert!(!state.capped);
+
+    let partial_entry = state
+        .repos
+        .iter()
+        .find(|entry| entry.repo == partial.display().to_string())
+        .expect("partial repo listed");
+    assert_eq!(partial_entry.installed, vec!["pre-commit", "pre-push"]);
+    assert_eq!(partial_entry.missing, vec!["pre-rebase"]);
+    assert!(
+        partial_entry.hooks_dir.ends_with(".git/hooks"),
+        "hooks dir is reported so an operator can look at it: {}",
+        partial_entry.hooks_dir
+    );
+
+    assert!(
+        !state
+            .repos
+            .iter()
+            .any(|entry| entry.repo == foreign.display().to_string()),
+        "a foreign hook is not warden enforcement"
+    );
+}
+
+/// The local block has to reach the serialized document, otherwise the panel
+/// cannot render it.
+#[test]
+fn status_document_serializes_the_local_hook_block() {
+    let temp = tempfile::TempDir::new().expect("tmpdir");
+    let keys = temp.path().join("keys");
+    fs::create_dir_all(&keys).expect("keys dir");
+    let repo = temp.path().join("repo");
+    let hooks = repo.join(".git/hooks");
+    fs::create_dir_all(&hooks).expect("hooks dir");
+    write(&hooks.join("pre-commit"), "# dracon-warden-managed-hook-v1\nexec true\n");
+
+    let status = build_status(
+        PolicyFacts {
+            policy_path: Path::new("/tmp/policy.toml"),
+            policy_valid: true,
+            deprecation: None,
+            repo_roots: vec![PathBuf::from("/home/dracon/Dev")],
+            discovery_roots: vec![],
+            pubkey_path: None,
+            keys_dir: &keys,
+        },
+        std::slice::from_ref(&repo),
+        &|_| false,
+        &|_| Vec::new(),
+        ScanLimits::default(),
+    )
+    .expect("status");
+
+    let rendered = render(&status).expect("render");
+    let parsed: serde_json::Value = serde_json::from_str(&rendered).expect("json");
+    let local = &parsed["hooks"]["local"];
+    assert_eq!(local["repos_checked"], 1);
+    assert_eq!(local["installed"], 1);
+    assert_eq!(local["complete"], 0);
+    assert_eq!(local["capped"], false);
+    assert_eq!(local["repos"][0]["installed"][0], "pre-commit");
 }
