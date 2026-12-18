@@ -243,10 +243,13 @@ pub(crate) fn dracon_filter_state(repo: &Path) -> (bool, bool) {
             }
             continue;
         }
-        if in_section && (trimmed.starts_with("clean") || trimmed.starts_with("smudge")) {
-            if trimmed.starts_with("clean") {
-                clean = true;
-            }
+        // The fleet declares the filter as a long-running process
+        // (`process = dracon-warden filter-process`); older repos use
+        // clean/smudge commands. Either declaration is "configured".
+        if in_section
+            && (trimmed.starts_with("clean") || trimmed.starts_with("process"))
+        {
+            clean = true;
         }
         if trimmed.starts_with("filter.dracon.clean") {
             managed = true;
@@ -263,27 +266,38 @@ pub(crate) fn dracon_filter_state(repo: &Path) -> (bool, bool) {
 /// shared budget so a fleet-wide scan cannot run unbounded.
 pub(crate) fn scan_repo_markers(
     repo: &Path,
+    is_protected: &dyn Fn(&str) -> bool,
+    candidates: &dyn Fn(&Path) -> Vec<String>,
     budget: &mut ScanBudget,
 ) -> Vec<String> {
     let mut found = Vec::new();
     if budget.exhausted() {
         return found;
     }
-    let walker = walkdir::WalkDir::new(repo)
-        .follow_links(false)
-        .into_iter()
-        .filter_entry(|entry| entry.file_name() != ".git");
-    for entry in walker.flatten() {
+    for relative in candidates(repo) {
         if budget.exhausted() {
             break;
         }
-        if !entry.file_type().is_file() {
+        let rel_norm = relative.replace('\\', "/");
+        // Warden's rule: only files its encryption patterns cover can be
+        // "still ciphertext". Docs and scripts that merely mention the
+        // marker are not findings.
+        if !is_protected(&rel_norm) {
             continue;
         }
-        let metadata = match entry.metadata() {
+        let full = repo.join(&relative);
+        // Plaintext-sibling escape hatch: an intentional plaintext twin is
+        // not a stuck ciphertext file.
+        if repo.join(format!("{rel_norm}.plaintext")).exists() {
+            continue;
+        }
+        let metadata = match fs::metadata(&full) {
             Ok(metadata) => metadata,
             Err(_) => continue,
         };
+        if !metadata.is_file() {
+            continue;
+        }
         let size = metadata.len();
         if size == 0 || size > budget.max_file_bytes {
             continue;
@@ -292,7 +306,7 @@ pub(crate) fn scan_repo_markers(
             budget.capped = true;
             break;
         }
-        let bytes = match fs::read(entry.path()) {
+        let bytes = match fs::read(&full) {
             Ok(bytes) => bytes,
             Err(_) => continue,
         };
@@ -302,11 +316,7 @@ pub(crate) fn scan_repo_markers(
         }
         budget.files_scanned = budget.files_scanned.saturating_add(1);
         if contains_marker(&bytes) {
-            if let Ok(relative) = entry.path().strip_prefix(repo) {
-                found.push(relative.display().to_string());
-            } else {
-                found.push(entry.path().display().to_string());
-            }
+            found.push(rel_norm);
         }
     }
     found
@@ -363,6 +373,8 @@ pub(crate) fn build_status(
     pubkey_path: Option<PathBuf>,
     keys_dir: &Path,
     repos: &[PathBuf],
+    is_protected: &dyn Fn(&str) -> bool,
+    candidates: &dyn Fn(&Path) -> Vec<String>,
     limits: ScanLimits,
 ) -> Result<WardenStatus> {
     let mut budget = ScanBudget::new(limits);
@@ -385,7 +397,7 @@ pub(crate) fn build_status(
             filter_configured += 1;
         }
         scanned_repos += 1;
-        for path in scan_repo_markers(repo, &mut budget) {
+        for path in scan_repo_markers(repo, is_protected, candidates, &mut budget) {
             findings.push(format!("{}/{}", repo.display(), path));
         }
         if budget.exhausted() {

@@ -56,6 +56,8 @@ fn status_document_is_valid_json_with_the_console_keys() {
         None,
         &keys,
         std::slice::from_ref(&repo),
+        &|_rel| true,
+        &|_repo| Vec::new(),
         ScanLimits::default(),
     )
     .expect("build status");
@@ -108,6 +110,8 @@ fn findings_report_the_path_but_never_the_secret_bytes() {
         None,
         &keys,
         std::slice::from_ref(&repo),
+        &|rel| rel.ends_with(".env"),
+        &|_repo| vec!["config/.env".to_string()],
         ScanLimits::default(),
     )
     .expect("build status");
@@ -141,7 +145,12 @@ fn scanner_ignores_git_metadata_and_binary_files() {
     write(&repo.join("notes.md"), "plain text without markers\n");
 
     let mut budget = ScanBudget::new(ScanLimits::default());
-    let found = scan_repo_markers(&repo, &mut budget);
+    let found = scan_repo_markers(
+        &repo,
+        &|_rel| true,
+        &|_repo| vec!["notes.md".to_string(), "image.bin".to_string()],
+        &mut budget,
+    );
     assert!(found.is_empty(), "unexpected findings: {found:?}");
 }
 
@@ -203,7 +212,7 @@ fn dracon_filter_state_distinguishes_section_from_clean_command() {
     }
     write(
         &with_clean.join(".git/config"),
-        "[filter \"dracon\"]\n\tclean = smudge\n",
+        "[filter \"dracon\"]\n\tprocess = dracon-warden filter-process\n",
     );
     write(
         &section_only.join(".git/config"),
@@ -233,7 +242,8 @@ fn findings_scan_is_bounded_by_the_limits() {
         time_budget: std::time::Duration::from_secs(5),
     };
     let mut budget = ScanBudget::new(limits);
-    let found = scan_repo_markers(&repo, &mut budget);
+    let candidates: Vec<String> = (0..20).map(|index| format!("dir{index}/secret.txt")).collect();
+    let found = scan_repo_markers(&repo, &|_rel| true, &|_repo| candidates.clone(), &mut budget);
     assert!(found.len() < 20, "byte budget should truncate, got {found:?}");
     assert!(budget.capped, "truncation must be reported as capped");
 }
