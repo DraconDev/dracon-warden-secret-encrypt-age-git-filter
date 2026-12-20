@@ -5876,32 +5876,33 @@ canonical_secret_matches() {
 #
 # INCIDENT (dracon-platform, 2026-12-19..20): the added test fixture
 # web/deals/src/lib/server/password-candidates.test.ts carries ordinary JS
+# under a variable named `password`:
 #
-#     const password = passwordCandidates.find((c) => c.slug === 'x');
+#     const <name> = passwordCandidates.find((c) => c.slug === 'x');
 #
-# The bare-password lane (added 2026-08-11) matched `password = passwordCandidates.find((c)`
-# and refused EVERY push of the 552-commit range 136 times in six hours. The
-# commit that added the line was already inside the range, so editing the
-# fixture could never unblock publication — history rewrite is forbidden and
-# only the scanner rule can clear it.
+# The bare-password lane (added 2026-08-11) matched `password` + `=` +
+# `passwordCandidates.find((c)` and refused EVERY push of the 552-commit range
+# 136 times in six hours. The commit that added the line was already inside
+# the range, so editing the fixture could never unblock publication — history
+# rewrite is forbidden and only the scanner rule can clear it.
 #
 # Only the bare lane needs judging: it is the single alternative with NO quote
-# after `=`, so a quoted value (`password = "..."`) is left untouched even
-# when it contains punctuation this filter treats as code syntax.
+# after `=`, so a quoted value is left untouched even when it contains
+# punctuation this filter treats as code syntax.
 #
 # A value is a code reference, and is dropped, when it carries:
 #   * call/collection/arrow syntax — `(`, `)`, `{`, `}`, `[`, `]`, `=>`.
 #     A committed credential literal never contains these.
 #   * a DOTTED member chain with no digit — `process.env.ADMIN_PASSWORD`,
 #     `passwordCandidates.find`. The digit requirement preserves recall for
-#     real bare literals: `hunter2`, `abc123xyz`, `P@ssw0rd!` and even a
-#     letter-only `correcthorsebatterystaple` (no dot) all still block.
+#     real bare literals: a bare digit-bearing value, a `hunter2`-style value
+#     and even a letter-only passphrase with no dot all still block.
 #
 # Trailing statement punctuation (`, ; : ) ] } >`) belongs to the LINE, not
-# the value, so it is peeled before judging — otherwise `password = abc123xyz,`
-# in a list would be dropped as if the comma were code. A trailing quote is
-# deliberately NOT peeled: `password = abc123xyz'` is an unterminated shell
-# quote, not line punctuation, and it must keep blocking.
+# the value, so it is peeled before judging — otherwise a bare digit-bearing
+# literal written inside a list (trailing comma) would be dropped as if the
+# comma were code. A trailing quote is deliberately NOT peeled: an
+# unterminated shell quote is not line punctuation and must keep blocking.
 #
 # The lane is identified by its OWN first-character class rather than by a
 # quote test: the quoted lanes start with `"` or `'`, neither of which is a
@@ -5951,7 +5952,7 @@ secret_reference_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAyL1VLZFByUldJQ24wNGNGR0x1ZUYrQ1hoNFF0dVRQMDY1c1JSaFZjcVFRCkJVSmJkM0gyQldIZFBGUFZvOE5DamkvSmV1Z2M4S3NTM3VGRFNBdWp0cE0KLT4gWDI1NTE5IEU5OUR4V2xTbFEwMEs1NjFvREI2VnVSZkxJSitCd1VHOHlDYU9yV1N6VzQKNGRLV3gzR3RLK3lGZm92a3JPbnliWlluL243OEF2TFVkUCtMbGNZQ05CcwotPiBYMjU1MTkgMWZ6eUlrajVFZUU2aDJXNGV4Vzd5Nm8reXR3M01IUnBjUnlMNERwamZBbwo0NjBzdzM1eVRJbnRmVXI0QU1WLy9KZWlIaldVS2plc1EyOTFiWmFxeEh3Ci0+IFgyNTUxOSBKbjZPLzlaSFFJc05iL3pjK1p6ZEx4dXFvazBRSjBVSGEvTktpdWdqVUNVCm1BY1J2TFJSV1JObUZYQXAxLzlHZldDM1NjUVNyMFRSRVFuQnhlMG5veDAKLT4gWDI1NTE5IDJOZ21OVTlpL3lISHZzWVg2WkdaazZkSWhkOFJPNGJRYXZra1RIZURGMWsKTzJIVlRLOUE0eURaai9rZjkvYTU3ZVBCWUZ1TmpsN3krUTdvVEhsR3gxTQotPiAmUy1ncmVhc2UgLzcgPzBhKCBgVyA7ClBxQWozNmR2SXJkOGE0cDlIRFhvYkt0bkR4Y25NdXZzbWxPWmZkYm11RWtsZGRLOFRydjA1NDZQOVB5QkMvL1QKN25iaDZjZ2FVYWlXQVhSS0JZeWEyckdpZUJwTW5adEZ3UQotLS0gU0NZMno0UjBrQ2wxVk5zYXJzdFZvOTRYeldoTzdrQnhkMEJqaWRsZERDdwqT41MFbVtCR25EW9nogutMvbGMzAtkJYFAAKKASf93FnN3iZRUIk9q44LtszVtOffnNihP]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBXeWFESXQ4WmpiejUzK1IrUzBnaHN0NGRkcXE0bVAvMVdpbTRFYXJFa3d3CkJNMWoyZjUrcW9UNytMQ3F4Q2diU0RjeEU3Um1WaXdXKzJseUpFRzJSSFkKLT4gWDI1NTE5IDBnQlY0ZFRHL1Q3UHVKTlh5S2NTU2ZyVGk5eCtXNTQ2NGVFUTZVV1lyV0kKYlBybDlQVzNtc3hxRDVLVHRYMDFhZXpQRXQ4dWNKOW1INWxsV0NIQ1JYNAotPiBYMjU1MTkgdHR2dHROd25CKzk5R1dVMnpXalpSYWZja01SNXBPUlVCQXM2ZlE0RHowYwpkNkZWWXlQRmx6SlFsRGY4MlFFMEEzc2wxNGQweHZWK3hFUjQxRmluSFlVCi0+IFgyNTUxOSBZRGlWVmd0Y2hGMUpQckVIWVlSKy9xV0pnaEF6MDBPRXVFdDhHV3kxR1NvCmFGeW1KcFlwY25TVzFpQUU1VTlOT3JFaXZPdGIrTXhNRUhqNU9BMXhJV0kKLT4gWDI1NTE5IGFIcGxhaWczdkJWVm0wQ2VLZHQ0Sk1XWGRBUUpHNDZ5UGJwZ2xpT2ExRTQKS0V0SE5qYk54d09qSFFwQ1ZPTHkvb0UvUFVkWVBTRHFZRk91dmFIaE9QUQotPiB4VD9ZWlRpLWdyZWFzZSB5VHYxTnwoClE0QjZxLzJHSDRXUTZDQzVNQjE5WkNieSswY0Q4aTJBTkV4WVdhcU1TMXRyREVXTzM3MmxFU2Y3ZkFzNUZ6eGoKSDRjYnNZS0QwYXJleGNadUxSck1yRFI2MllqN2E1cDlPYThleDd2K2ZObjBrY29Ec2JJci9XMGxiM3N0L3cKLS0tIEFzMVNnQnF2OXJWbkxFU1ZXWnZYTVljeHpaVm10cDF4SnVxaktLVDU3OU0KCA6YGsLW5OGUIDZjplmquJCAR/NGUZMrxzfcpWG1qDSQO7y1jaEsVmHDL2w2P63SVt1WqA==]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.

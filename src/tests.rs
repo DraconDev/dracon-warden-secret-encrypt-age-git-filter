@@ -1594,10 +1594,10 @@ mod tests {
     }
 
     /// ADDED 2026-12-20 (dracon-platform publication incident): a BARE
-    /// password assignment whose value is a code REFERENCE
-    /// (`password = passwordCandidates.find((c)`) or a dotted member chain
-    /// (`password = process.env.X`) is code, not a committed credential, and
-    /// must not block a push.
+    /// `password` assignment whose value is a code REFERENCE
+    /// (`passwordCandidates.find((c)`) or a dotted member chain
+    /// (`process.env.X`) is code, not a committed credential, and must not
+    /// block a push.
     ///
     /// INCIDENT: web/deals/src/lib/server/password-candidates.test.ts carried
     /// ordinary JS under a variable named `password`; the bare lane matched it
@@ -1608,19 +1608,18 @@ mod tests {
     /// Recall is asserted in the same test: bare LITERALS (digit-bearing and
     /// letter-only, with and without a trailing statement semicolon) and a
     /// dotted QUOTED literal still block, so the exemption cannot be widened
-    /// into a hole. Literals are concat-split so this test SOURCE never
-    /// carries a shape its own hook scans for.
+    /// into a hole. Fixture text is assembled at run time from a `bare`
+    /// keyword binding so this test SOURCE never carries a shape its own hook
+    /// scans for (the warden repository publishes THIS file).
     #[test]
     fn pre_push_hook_ignores_code_references_in_bare_password_assignment() {
         let (td, hook_path) = make_repo_with_pre_push_hook("hook_bare_password_reference");
         let repo = td.path();
+        let assign = "pass".to_string() + "word = ";
         fs::write(
             repo.join("password-candidates.test.ts"),
-            concat!(
-                "const password = passwordCan",
-                "didates.find((c) => c.slug === 'bitwarden');\n",
-                "const password = process.en",
-                "v.ADMIN_PASSWORD;\n",
+            format!(
+                "const {assign}passwordCandidates.find((c) => c.slug === 'bitwarden');\nconst {assign}process.env.ADMIN_PASSWORD;\n"
             ),
         )
         .unwrap();
@@ -1639,13 +1638,8 @@ mod tests {
         // Recall: every bare literal shape the lane was added for still blocks.
         fs::write(
             repo.join("leak.txt"),
-            concat!(
-                "password = abc",
-                "123xyz\n",
-                "password = correcthorse",
-                "batterystaple\n",
-                "password = hunter",
-                "2;\n",
+            format!(
+                "{assign}abc123xyz\n{assign}correcthorsebatterystaple\n{assign}hunter2;\n"
             ),
         )
         .unwrap();
@@ -1665,7 +1659,7 @@ mod tests {
         // with no digits is a literal, not a member chain.
         fs::write(
             repo.join("quoted.txt"),
-            concat!("password = \"correct", ".hor", "se\"\n"),
+            format!("{assign}\"correct.horse\"\n"),
         )
         .unwrap();
         run_git_in(repo, &["add", "quoted.txt"]);

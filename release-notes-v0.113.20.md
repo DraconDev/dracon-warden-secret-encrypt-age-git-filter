@@ -18,8 +18,11 @@ error: failed to push some refs to 'github.com:dracon-uk/dracon-platform.git'
 The offending content was ordinary JavaScript in a test fixture:
 
 ```ts
-const password = passwordCandidates.find((c) => c.slug === 'bitwarden');
+const <name> = passwordCandidates.find((c) => c.slug === 'bitwarden');
 ```
+
+(`<name>` was literally `password`.)
+
 
 The bare-password alternative added in 2026-08-11 (`password\s*=\s*…`, the
 one lane with no quote after `=`) matched the variable assignment and
@@ -35,18 +38,18 @@ command-substitution drops:
 
 - a value carrying call/collection/arrow syntax (`(`, `)`, `{`, `}`, `[`,
   `]`, `=>`) is an expression, never a credential literal;
-- a DOTTED member chain with no digit (`password = process.env.ADMIN_PASSWORD`)
+- a DOTTED member chain with no digit (`process.env.ADMIN_PASSWORD`)
   is a reference to a value resolved at run time;
 - trailing statement punctuation (`,`, `;`, `:`, `)`, `]`, `}`, `>`) belongs
-  to the line and is peeled before judging, so a bare literal in a list
-  (`password = abc123xyz,`) still blocks.
+  to the line and is peeled before judging, so a bare digit-bearing literal
+  written inside a list (trailing comma) still blocks.
 
 **Detection is not weakened.** Only the unquoted lane is judged — a quoted
 value (`password = "…"`, `secret = "…"`, `api_key = "…"`, and the JSON colon
 forms) is passed through untouched. Bare literals still block with or without
-digits: `password = abc123xyz`, `password = hunter2`, `password = P@ssw0rd!`
-and the letter-only `password = correcthorsebatterystaple` all still refuse a
-push, and provider-token lanes are unchanged. The behaviour is covered in both
+digits: a bare `password` assignment of a digit-bearing value, a `hunter2`-style
+value and a letter-only passphrase all still refuse a push, and provider-token
+lanes are unchanged. The behaviour is covered in both
 directions by `pre_push_hook_ignores_code_references_in_bare_password_assignment`.
 
 **Action for existing installs**: re-run `dracon-warden setup-hooks` (or
