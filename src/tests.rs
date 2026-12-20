@@ -1686,7 +1686,6 @@ mod tests {
             );
             previous = tip;
         }
-    }
 
         // The drop must not leak into the QUOTED lane: a dotted quoted value
         // with no digits is a literal, not a member chain.
