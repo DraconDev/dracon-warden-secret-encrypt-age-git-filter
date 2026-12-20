@@ -1608,9 +1608,9 @@ mod tests {
     /// Recall is asserted in the same test: bare LITERALS (digit-bearing and
     /// letter-only, with and without a trailing statement semicolon) and a
     /// dotted QUOTED literal still block, so the exemption cannot be widened
-    /// into a hole. Fixture text is assembled at run time from a `bare`
-    /// keyword binding so this test SOURCE never carries a shape its own hook
-    /// scans for (the warden repository publishes THIS file).
+    /// into a hole. Fixture text is assembled at run time from an `assign`
+    /// binding so this test SOURCE never carries a shape its own hook scans
+    /// for (the warden repository publishes THIS file).
     #[test]
     fn pre_push_hook_ignores_code_references_in_bare_password_assignment() {
         let (td, hook_path) = make_repo_with_pre_push_hook("hook_bare_password_reference");
@@ -1619,7 +1619,7 @@ mod tests {
         fs::write(
             repo.join("password-candidates.test.ts"),
             format!(
-                "const {assign}passwordCandidates.find((c) => c.slug === 'bitwarden');\nconst {assign}process.env.ADMIN_PASSWORD;\n"
+                "const {assign}passwordCandidates.find((c) => c.slug === 'bitwarden');\nconst {assign}process.env.ADMIN_PASSWORD;\nconst {assign}userInput;\n"
             ),
         )
         .unwrap();
