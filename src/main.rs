@@ -5890,18 +5890,19 @@ canonical_secret_matches() {
 # after `=`, so a quoted value is left untouched even when it contains
 # punctuation this filter treats as code syntax.
 #
-# A value is a code reference, and is dropped, when it carries:
-#   * call/collection/arrow syntax — `(`, `)`, `{`, `}`, `[`, `]`, `=>`.
-#     A committed credential literal never contains these.
-#   * a DOTTED member chain with no digit — `process.env.ADMIN_PASSWORD`,
-#     `passwordCandidates.find`. The digit requirement preserves recall for
-#     real bare literals: a bare digit-bearing value, a `hunter2`-style value
-#     and even a letter-only passphrase with no dot all still block.
-#   * a lowercase-initial camelCase token with no digit and no symbol —
-#     `passwordCan`, `userInput`, `newValue`. Interior capitalisation is a
-#     code-identifier convention; a committed credential literal of that exact
-#     shape is indistinguishable from a variable name and is already covered
-#     by the quoted and provider-token lanes.
+# A value is a code reference, and is dropped, in exactly two cases:
+#   * it carries call/collection/arrow syntax — `(`, `)`, `{`, `}`, `[`,
+#     `]`, `=>`. A committed credential literal never contains these.
+#   * it is a dotted chain whose LAST segment is an ALL_CAPS global, such as
+#     `process.env.ADMIN_PASSWORD` or `config.DB_PASSWORD`. That is an
+#     environment variable or module constant, not a committed literal.
+#
+# Everything else still blocks: a bare dotted value whose final segment is
+# not ALL_CAPS, a bare single identifier, digit-bearing literals, `hunter2`-
+# style values, letter-only passphrases, every quoted value and every
+# provider-token lane. v0.113.20 also dropped dotted and camelCase tokens
+# with no digit; that rule was removed in v0.113.21 because it let a dotted
+# lowercase value through.
 #
 # Trailing statement punctuation (`, ; : ) ] } >`) belongs to the LINE, not
 # the value, so it is peeled before judging — otherwise a bare digit-bearing
@@ -5964,7 +5965,7 @@ secret_reference_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBIN0tLY2lveGJKak5IdFdLQlBXLzFxeTNqR2w2Ti8wOHh5Wm1wWjdhYVY4ClZsQW5YV3BFTjFYQXJIcUxEMFR4Uy9VcjdJc0tCOExDVnZrcjcwcDIvV00KLT4gWDI1NTE5IEJlRHhpMmFDelJzUnBQRkwraENmT055dy9xMm04UzZwVEpHR1Jidnc2MncKU25kYVJQSWh5ZGMwOGxISE9sZk1HVm9mR1IzYWgwTnl1Ty8xWEFZVHlaYwotPiBYMjU1MTkgdlZsV0xCS1pNMlg2cWZFbTB4dkFHcUU1OHlXMHN6WHpjYWtFZGw3VUFBcwptakNBZXR3RC8xS0Vqdk9QVm9FWVBQclVZaGh4cFN4K1pMTmxORDJOL1hjCi0+IFgyNTUxOSBHeDNUOTFUaTJNVXRCRjVHWVhDWWFmNFg4QmxGb1p3NnJmRHY0dzFOWWhJCnlMSFlqRklpWVo5SUdEUDdBVDZvRGgwVUZIS2ZtNlpNZ2pTNlRsQlc5cUEKLT4gWDI1NTE5IE5MemhOajdCYmxrOVlrMHRHVFVxc0hRMlhydGZ4UnlLdDNYSHVKWk82d2sKZVpXOEdCQlowRmViVEdsT1BKdzFHYmdtQUVSbXg4MzlicjFNM3lxOWNJWQotPiB+LWdyZWFzZSA+PzJEN3wgIkwqaWJlewpMTUNnUXRFCi0tLSBibEFIZVcrV1ZnS2d5ZXM5S1VNUjBLUkNwNFNXUmFWQmIzOFlZaU9qN1N3CnPrd86z24ESL79l04Xah1N0mc9z7iQ2I+hFYzs2RlXmk1/Njs0qQNkV7R4H4VJ/+gtL4O8=]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBpc01ISmE2T3YxdVVzQnlPNGNUMzZzdStLZXNUZXlURnRxUVY0VTR1VGw0CnQxQmdQc2RWbDBYK1I0ZDBYRGh3UGhrREc3Qm1Icll3SlVlRUtuaUE0MDQKLT4gWDI1NTE5IDN5MTBlSnZXcUtTekFORHFCcnhmZDYrV01nTVp0Z3J6ME15MmNySFBZbncKVklJNEFmTzl5a3VaQ1FHUHNQSldtS09YNWVodDltOTNRcWU3bzRyT0U2VQotPiBYMjU1MTkgV1YwZXdEc3VQalMyWWdrWHJLSmhncjR4bExteVI1OENld3ZxMGoyTEFpSQpwd2I2YUozZjQvTDlrcDZYNW1WamhrVHdqRExnbkVwSCtwcDUyMXpTTE5nCi0+IFgyNTUxOSBYbkRkbHRCWU5VeWNlOWpxSGcyeDBVb3JyS3lEZHVLZi91WWRhdVNDUUNvCnN4NWF4WWMrN0NwZTRwODF5NmZBbktvdG11cFZNTDM0bzRFZUc4YndVQmsKLT4gWDI1NTE5IHduaEJqNWkrOU9RbU5mRm45akZueVRpM3VlaUNqQS9RWWNSc3lnb2lKa3MKbXVYZ0loR1hHRnZ0czkwTVA4RkJJeFpNOFFNWGxvQ2RDd3cwc1BFNisyOAotPiB8SC1ncmVhc2UKZ0tsS2IvaGxnUDVVWjFhb0RuaVJ6MTlCQytrdWFGd3lzT1dRWXA2YkxOUXRHUHBBeGtLZFQraDBEUG1hMDNDMQpOMFVDMGcKLS0tIGRRM3R4T0tZaTZ0a21jZzV6STdZTjRUY1ZwQ0tkakhjR3YraFN5b3VHemcK4V3C7XrOr0bODkh709Q5HYg5XVYH/cPsxQhO9J2dj5UjpirzFJFDniwZhv05IiU8zj7zJA==]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.
