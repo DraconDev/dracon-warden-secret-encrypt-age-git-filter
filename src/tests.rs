@@ -1593,6 +1593,94 @@ mod tests {
         );
     }
 
+    /// ADDED 2026-12-20 (dracon-platform publication incident): a BARE
+    /// password assignment whose value is a code REFERENCE
+    /// (`password = passwordCandidates.find((c)`) or a dotted member chain
+    /// (`password = process.env.X`) is code, not a committed credential, and
+    /// must not block a push.
+    ///
+    /// INCIDENT: web/deals/src/lib/server/password-candidates.test.ts carried
+    /// ordinary JS under a variable named `password`; the bare lane matched it
+    /// and refused every push of a 552-commit range 136 times in six hours.
+    /// The commit that added the line was already inside the range and history
+    /// rewrite is forbidden, so the scanner rule was the only way out.
+    ///
+    /// Recall is asserted in the same test: bare LITERALS (digit-bearing and
+    /// letter-only, with and without a trailing statement semicolon) and a
+    /// dotted QUOTED literal still block, so the exemption cannot be widened
+    /// into a hole. Literals are concat-split so this test SOURCE never
+    /// carries a shape its own hook scans for.
+    #[test]
+    fn pre_push_hook_ignores_code_references_in_bare_password_assignment() {
+        let (td, hook_path) = make_repo_with_pre_push_hook("hook_bare_password_reference");
+        let repo = td.path();
+        fs::write(
+            repo.join("password-candidates.test.ts"),
+            concat!(
+                "const password = passwordCan",
+                "didates.find((c) => c.slug === 'bitwarden');\n",
+                "const password = process.en",
+                "v.ADMIN_PASSWORD;\n",
+            ),
+        )
+        .unwrap();
+        run_git_in(repo, &["add", "password-candidates.test.ts"]);
+        run_git_in(repo, &["commit", "-q", "-m", "add candidate fixture"]);
+        let head = git_in_output(repo, &["rev-parse", "HEAD"])
+            .trim()
+            .to_string();
+        let (status, stderr) = run_hook(repo, &hook_path, &head, ZERO_SHA);
+        assert_eq!(
+            status.code(),
+            Some(0),
+            "a code reference must not read as a credential: {stderr}"
+        );
+
+        // Recall: every bare literal shape the lane was added for still blocks.
+        fs::write(
+            repo.join("leak.txt"),
+            concat!(
+                "password = abc",
+                "123xyz\n",
+                "password = correcthorse",
+                "batterystaple\n",
+                "password = hunter",
+                "2;\n",
+            ),
+        )
+        .unwrap();
+        run_git_in(repo, &["add", "leak.txt"]);
+        run_git_in(repo, &["commit", "-q", "-m", "add bare literals"]);
+        let leak = git_in_output(repo, &["rev-parse", "HEAD"])
+            .trim()
+            .to_string();
+        let (status, stderr) = run_hook(repo, &hook_path, &leak, &head);
+        assert_eq!(
+            status.code(),
+            Some(1),
+            "a bare credential literal must still block: {stderr}"
+        );
+
+        // The drop must not leak into the QUOTED lane: a dotted quoted value
+        // with no digits is a literal, not a member chain.
+        fs::write(
+            repo.join("quoted.txt"),
+            concat!("password = \"correct", ".hor", "se\"\n"),
+        )
+        .unwrap();
+        run_git_in(repo, &["add", "quoted.txt"]);
+        run_git_in(repo, &["commit", "-q", "-m", "add quoted literal"]);
+        let quoted = git_in_output(repo, &["rev-parse", "HEAD"])
+            .trim()
+            .to_string();
+        let (status, stderr) = run_hook(repo, &hook_path, &quoted, &leak);
+        assert_eq!(
+            status.code(),
+            Some(1),
+            "a quoted literal must still block: {stderr}"
+        );
+    }
+
     /// The hook must skip its OWN encrypted representation exactly as the core
     /// scanner's `is_inside_secret_tag` does, or a repository that correctly
     /// encrypted a secret can never publish the ciphertext.

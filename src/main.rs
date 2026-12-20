@@ -5899,26 +5899,30 @@ canonical_secret_matches() {
 #
 # Trailing statement punctuation (`, ; : ) ] } >`) belongs to the LINE, not
 # the value, so it is peeled before judging — otherwise `password = abc123xyz,`
-# in a list would be dropped as if the comma were code.
+# in a list would be dropped as if the comma were code. A trailing quote is
+# deliberately NOT peeled: `password = abc123xyz'` is an unterminated shell
+# quote, not line punctuation, and it must keep blocking.
 #
-# The single quote is written `\047` throughout: this program lives inside a
-# single-quoted shell word, where a literal quote would need the `'\''` idiom
-# that has already produced one silent regex bug in this file (2026-08-12).
+# The lane is identified by its OWN first-character class rather than by a
+# quote test: the quoted lanes start with `"` or `'`, neither of which is a
+# legal first character below, so they fall through untouched with no quote
+# literal (and no `'\''` idiom) anywhere in this program.
 secret_reference_matches() {
     awk '
       function peel(v) {
-        sub(/[,;:)\047\]}>]+$/, "", v)
+        sub(/[]),;:}>]+$/, "", v)
         return v
       }
       {
         cand = $0
-        # Quoted lanes: the value starts with a quote, so leave them alone.
-        if (cand ~ "^password[ \\t]*=[ \\t]*[\"\047]") { print cand; next }
-        # Anything else under `password <sp>=` is the bare lane, and that is
-        # the only lane this filter may drop.
-        if (cand !~ /^password[ \t]*=/) { print cand; next }
+        # Only `password <blank>*=` can be the bare lane; every other
+        # alternative (JSON colon form, provider tokens, PEM headers) is
+        # passed through untouched.
+        if (cand !~ /^password[[:blank:]]*=/) { print cand; next }
         val = cand
-        sub(/^password[ \t]*=[ \t]*/, "", val)
+        sub(/^password[[:blank:]]*=[[:blank:]]*/, "", val)
+        # Quoted lanes carry a first character outside the lane class.
+        if (val !~ /^[A-Za-z0-9_.$@+~^!%&*-]/) { print cand; next }
         val = peel(val)
         if (val ~ /[][(){}]/ || val ~ /=>/) next
         if (val ~ /[.]/ && val !~ /[0-9]/) next
@@ -5947,7 +5951,7 @@ secret_reference_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBKZWJjTkY3ODZxY0JUelFRZS9WbTRRWEI0Vm8yWVF0TDJNZ245UVZJT0hzClp2MklWS2lGUWN0M2JVR2FEWEV5YkI1VDloV2ZzeFhRcldFb1d6Sk5WYzgKLT4gWDI1NTE5IG5US0w0MURMbURYdEk0d0xvNmJXWW1lckN0Sk5KWEQxYWVIc0RKTnkwaFkKN1o5MGtONnNTSUdNU29ndmp2Y0xyR2ZucS9kdW9VbDd6R3lWaDhtREUxbwotPiBYMjU1MTkgQWVjUGJDWlhJSWJoVVJXRThlY25ReGlyM2NtdnVBSy93NU93M0taelZoRQpmaUhwZVF0TmlqaSsxcFhWclF3ajl5di9rK3Y0bks2blNmdjV5QkxobmJJCi0+IFgyNTUxOSB1Vm9ya3dhZVpLcEw2dG83bSt2MmIrNTRZVVdnR29Wa1F4eUhKelFBYlVFCnhQbW1UZzJ5cm4zU05ncE5waFEyWjIvWHAzUVVNQXMyMzNZNzlLMDZnSVkKLT4gWDI1NTE5IHNVZmhZL29OeXBxVk5xRGVFYUN3THIwSHBSQmg5eUV1QlB0N0x5Ulo1eVkKU2pnNFJjU3Q5eC8xRlBwTVhsdHlJZnArNm1VYjB3UE1LaXRrcjVjSGpJbwotPiB5PiktZ3JlYXNlIDYgQn0gditbcn0gYXlMXCRzbT0KSWhKejNSSnVCNlhpRlZqUEVxUXRlVElxdnZGTDJOTmM4b1FmYkZYRmh5cGJjYmx5b1pnS1FPYnV1akk4Nk56MgpqeGxaa3VaZFFSYmdORDZaaGZVMmVxUUFvY1VmaHNTdC9BCi0tLSA0RDhOMmpySjlaeHdVeXZZeDlPYVhsd2lRa2RwbHZaTVdtZVZEL3FRMExvCstiENPnvchU0yE447BXwnDVFH5xU059dXSz49uAupA2hRWz5ZEK13qg5lR1Alk/qSm/s94=]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAyL1VLZFByUldJQ24wNGNGR0x1ZUYrQ1hoNFF0dVRQMDY1c1JSaFZjcVFRCkJVSmJkM0gyQldIZFBGUFZvOE5DamkvSmV1Z2M4S3NTM3VGRFNBdWp0cE0KLT4gWDI1NTE5IEU5OUR4V2xTbFEwMEs1NjFvREI2VnVSZkxJSitCd1VHOHlDYU9yV1N6VzQKNGRLV3gzR3RLK3lGZm92a3JPbnliWlluL243OEF2TFVkUCtMbGNZQ05CcwotPiBYMjU1MTkgMWZ6eUlrajVFZUU2aDJXNGV4Vzd5Nm8reXR3M01IUnBjUnlMNERwamZBbwo0NjBzdzM1eVRJbnRmVXI0QU1WLy9KZWlIaldVS2plc1EyOTFiWmFxeEh3Ci0+IFgyNTUxOSBKbjZPLzlaSFFJc05iL3pjK1p6ZEx4dXFvazBRSjBVSGEvTktpdWdqVUNVCm1BY1J2TFJSV1JObUZYQXAxLzlHZldDM1NjUVNyMFRSRVFuQnhlMG5veDAKLT4gWDI1NTE5IDJOZ21OVTlpL3lISHZzWVg2WkdaazZkSWhkOFJPNGJRYXZra1RIZURGMWsKTzJIVlRLOUE0eURaai9rZjkvYTU3ZVBCWUZ1TmpsN3krUTdvVEhsR3gxTQotPiAmUy1ncmVhc2UgLzcgPzBhKCBgVyA7ClBxQWozNmR2SXJkOGE0cDlIRFhvYkt0bkR4Y25NdXZzbWxPWmZkYm11RWtsZGRLOFRydjA1NDZQOVB5QkMvL1QKN25iaDZjZ2FVYWlXQVhSS0JZeWEyckdpZUJwTW5adEZ3UQotLS0gU0NZMno0UjBrQ2wxVk5zYXJzdFZvOTRYeldoTzdrQnhkMEJqaWRsZERDdwqT41MFbVtCR25EW9nogutMvbGMzAtkJYFAAKKASf93FnN3iZRUIk9q44LtszVtOffnNihP]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.
