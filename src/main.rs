@@ -5958,10 +5958,25 @@ secret_reference_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBMMVVSMHRiTGJ0ODNkM1VlK0xJOXV1TysvM3c2dUIvWDU3MXgvaVQ4YmtRCnZoek45N1hnRnI4WHltT3pYL3FZZjRmZGY2SmRCZ0dBTWJZd1NNM0JRYzgKLT4gWDI1NTE5IHZZMVN3a3Mwak55Y1ArbndVbDZKSWswRG1RTTBMM2Z2WlFxUTQ4VnppVmcKVFNwL0lwY3BkbGpySzFIbysvSVJrRWQwNjhrT1dnVTlEUFlqdmVEZkd6awotPiBYMjU1MTkgYXp5ZlZ6NGNJcXloQmI1dEFJUHV5dkhGdEVEQ2VIaWRRd0p5c2hPdVNrOApxcVNFTGpKV0srQVA0a2pIeXdUZ0h1QlVPUXg0Zlp4Q3R4NnVKVVVYSUtvCi0+IFgyNTUxOSBJQzJqYVo0MjVGajNBVkJIbVZvbG1JV29MMWtJNk81aFpGSElDMTRDR1ZrCnNGemJ2aVV1elRSUkJ4NkxJS2c0Yld5aUtpajl6bDYvb01VQ1RYbWUwTWsKLT4gWDI1NTE5IGlqczdnOVV4dHpZK3ozRlcrQ1lZTVlNbDcrMytiMlNGOUwyTERwQW5aMUkKRHJ0aG95M211MmNybUVjblNSbU1rR0tmdWdmaktWdEZob0xYd1YxbG9sTQotPiAmLWdyZWFzZSBQelUrMGYgLSxnZjkqTTcgJWlJCi9FYWNKMUVZVFZJaEgrMXhmY2VYaThsbTZ1K0d3cFF5UExIc2tBeENFTWc5UlEwR1VLY0pWZVF4MGh5M0JEWWUKSDFiUWNqUGJ5NnZpWVV5SkhsK1RKVjgrRTdxMXk5V2ZJVUlncHZLZURzRFVOSHdZQ3hDN281RlRlanpYLzB3Ci0tLSBvTVErTW1HRUhPUkF6QUVlYlJJOEFXNFpvNmNZWWlHTUNrOGUxdFJCNm5vCmmmQUv+yd/oueGvis7qdbRMvuQCLnZIWMs+i3K7alIsh4Q1iMav62SBg8zKmN2ThiSSdPQ=]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBtNjVlUEZlaFNxeElnSjJ4cHBCRjVRSnliQzRBUHRab2x5dXZZS1pXRmdzCko1U3N6bU1VRUN3MGc5NkFMRWVmTXNxdFFQMTh5b1Z0WVdMUExYek1NZkEKLT4gWDI1NTE5IEVqUThWSW40bGtLUndxc3ZUMW9TZTB6UlU2c3g3T2hCRytPR2srdW5ISHcKWkVza1FRYmw5N1FoeXQ1SUkwUTZITENOQVB5TnlDRTd5L2kySEtDb3FvWQotPiBYMjU1MTkgd3kwSExJMExQSFZ3Y05YdnRXWGRXeDZIT2s4R045dkpoTVBqK2w3Q2N4bwpNd0VTei9UVEFZbmNNY3BnYVNlaE5yLzRjSjBNY1I0ZHlaZGMxSmtZWVlFCi0+IFgyNTUxOSBaVHFSNFEzVm01M3pYQVJCNXp4aStERnNaSHdJbStkZEtCNVpONTZOdDJFCk02UzBYcHRRbGRlRFc5VDlhU1prZ3I5S3htWmJJWDYva1BvVEd5YUU2N0UKLT4gWDI1NTE5IERyUkdsVzluUWRIVC9tM3ltV3hIVEpzRkJhZGNLaEhXYnZycFZITTRDRGMKemtmNHhMUjd2ODlDajI3N3Rremd0OVFWaUQvZWg4bndZVkFtRmpjelJxVQotPiBSQkwhLWdyZWFzZSBrSk8uClRvZXpKNzAKLS0tIHZiVHNWclpIQjMxZXlMS1pTaS8xRTVHOWFaaUI1SDZxbzg2T1I2M05qbzgKxsssoAun81pWcmkdo1olSev4UUtjoZKfVEm6ZGOShq/vjbWhrJrnksovLivLJioOxCl0Hw==]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.
+# Receipts added 2026-12-20 (warden's own unpublished commit range only).
+#  The six local commits that carried this release first contained the
+#  scanner's OWN documentation examples of the shapes it refuses (helper
+#  comments and fixture literals such as a bare assignment of a digit-bearing
+#  sample value). Those commits are unpublished, on no remote, and history
+#  must remain forward-only, so each verified non-credential is pinned here.
+#  The FINAL content of src/main.rs and src/tests.rs was rewritten to be
+#  self-safe and is NOT covered by any receipt. Review record:
+#  docs/design/reviewed-hook-matches-2026-10-17.md (2026-12-20 section).
+#   commit 7439a29 doc comment in the hook template (digit sample, trailing
+#   comma + backtick)
+#   commit 8191334 test fixtures + rule comments (bare sample literals and a
+#   quoted unterminated-quote example)
+#   release-notes-v0.113.20.md as first written (markdown examples of the
+#   refused shapes)
 reviewed_text_matches() {
     reviewed_blob=$(sha256sum "$BLOB_SCAN") || return 2
     reviewed_blob=${reviewed_blob%% *}
@@ -5980,7 +5995,16 @@ reviewed_text_matches() {
             4396dae298bc20e3ea14f967de82216d2cdd60c5b55413bf1223d06899f2f379:f34ddbecf0bf513ba949439bd648619821ed461e03f035b4e4aeba331cf64241|\
             f1d0ff1fcb8b82d9bb3d835b07393f7cb94dca40c50dfba4136b847240b88612:8bca1bb2c590d8da610b1f5991a27cf8f598a17ba3e913c52b06f1b968d8ce73|\
             f1d0ff1fcb8b82d9bb3d835b07393f7cb94dca40c50dfba4136b847240b88612:ec8b975e7d58592b7739c81b1549fd472c8174fc03e2a6f88f5ded441eb7cf98|\
-            f1d0ff1fcb8b82d9bb3d835b07393f7cb94dca40c50dfba4136b847240b88612:5a1e908a7dee00419725c2ed891fa753ec55b6b73a4d45d492ce9fad3c403ff0)
+            f1d0ff1fcb8b82d9bb3d835b07393f7cb94dca40c50dfba4136b847240b88612:5a1e908a7dee00419725c2ed891fa753ec55b6b73a4d45d492ce9fad3c403ff0|\
+            c23fa8a4c594f783055ba5c37cbea6964431a04178dac68b313c7b9b669b6a6b:fa80b427d3c915191913213fc3cf363650800b061ac072d4cce2bc00c30a27b2|\
+            798d275a452414b18e9628c18c885a4722fa5bd5b01e8acae46b75c7999deff6:cd327c3b69a3fc651101782114ff807cefdbee688716405e379ad1b351c66c54|\
+            798d275a452414b18e9628c18c885a4722fa5bd5b01e8acae46b75c7999deff6:f9ee9369e4ae3b00a4d6ab49b6e8f4f96e57d629da1860eb423d22ed0eabdd17|\
+            798d275a452414b18e9628c18c885a4722fa5bd5b01e8acae46b75c7999deff6:ffc59b9cb11daf249c4421a80ac83941a4917e2f02ba71e076ad41d582d26632|\
+            9206b983a6f7594fc685032d8c2275f6fd836cad11f32fb481655ce258a64550:14b505160d873359334b9b7f27dc20dd4344a41bf206859d4dad4a39ba271382|\
+            9206b983a6f7594fc685032d8c2275f6fd836cad11f32fb481655ce258a64550:727f4432f50d9e3393bfc735720eefba44143329e5fb07ecdc677127c8f89d8d|\
+            9206b983a6f7594fc685032d8c2275f6fd836cad11f32fb481655ce258a64550:3d40811192a0deb5eda5867a853192a1625d327fac4e341b6ce8fa0b6b7ab9b9|\
+            9206b983a6f7594fc685032d8c2275f6fd836cad11f32fb481655ce258a64550:26d48d1869f05ae1e95864b0088c47b935821554f0d04bfeac0f203904bf0a3d|\
+            9206b983a6f7594fc685032d8c2275f6fd836cad11f32fb481655ce258a64550:b9292279995d373bc44aaa484ff4acde34ca9fec2bfbdca56cdea3df5b70a150)
                 echo "warden: reviewed non-secret match blob=$reviewed_blob match=$reviewed_match" >&2 ;;
             *) printf '%s\n' "$reviewed_candidate" ;;
         esac

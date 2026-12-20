@@ -74,3 +74,43 @@ to match SHA-256
 `3213230dcff83ccd0e528cca269e406be83ab56c539411c3ba1a9d8df278a53f`.
 The existing receipt regression checks changed blobs and additional matches
 still refuse. No path exemption or history rewrite is involved.
+
+## 2026-12-20 — warden's own release commits (documentation examples)
+
+Context: the pre-push scanner refused the push of warden's own 6-commit
+release range. The refusals were **documentation and fixture text**, not
+credentials: intermediate commits in that range carried the scanner's own
+examples of the shapes it refuses (helper comments describing the bare
+assignment rule, sample values in the test fixtures, and a first draft of
+`release-notes-v0.113.20.md`). The final content of `src/main.rs` and
+`src/tests.rs` was rewritten to be self-safe — the range's blocker is only
+the historical commits, which are unpublished, on no remote, and must stay
+forward-only. Forward fixes cannot clear a historical match, exactly as in
+the 2026-10-17 case.
+
+The same release also removed a genuine false-positive CLASS (a bare
+`password` assignment whose value is a code reference — a function call or
+dotted member chain). That class fix lives in `secret_reference_matches` and
+needs no receipt; it is covered by
+`pre_push_hook_ignores_code_references_in_bare_password_assignment`, which
+asserts both directions (code references allowed, bare/quoted literals still
+refused).
+
+Reviewed receipts added (each binds the whole scan output and one match):
+
+| Full blob SHA-256 | Individual match SHA-256 | Review |
+|---|---|---|
+| c23fa8a4c594f783055ba5c37cbea6964431a04178dac68b313c7b9b669b6a6b | fa80b427d3c915191913213fc3cf363650800b061ac072d4cce2bc00c30a27b2 | hook-template comment describing the trailing-punctuation peel |
+| 798d275a452414b18e9628c18c885a4722fa5bd5b01e8acae46b75c7999deff6 | cd327c3b69a3fc651101782114ff807cefdbee688716405e379ad1b351c66c54 | test comment: unterminated-quote example |
+| 798d275a452414b18e9628c18c885a4722fa5bd5b01e8acae46b75c7999deff6 | f9ee9369e4ae3b00a4d6ab49b6e8f4f96e57d629da1860eb423d22ed0eabdd17 | test fixture fragment: letter-only sample |
+| 798d275a452414b18e9628c18c885a4722fa5bd5b01e8acae46b75c7999deff6 | ffc59b9cb11daf249c4421a80ac83941a4917e2f02ba71e076ad41d582d26632 | test fixture fragment: short sample value |
+| 9206b983a6f7594fc685032d8c2275f6fd836cad11f32fb481655ce258a64550 | 14b505160d873359334b9b7f27dc20dd4344a41bf206859d4dad4a39ba271382 | release note draft: markdown example of a refused shape |
+| 9206b983a6f7594fc685032d8c2275f6fd836cad11f32fb481655ce258a64550 | 727f4432f50d9e3393bfc735720eefba44143329e5fb07ecdc677127c8f89d8d | release note draft: same |
+| 9206b983a6f7594fc685032d8c2275f6fd836cad11f32fb481655ce258a64550 | 3d40811192a0deb5eda5867a853192a1625d327fac4e341b6ce8fa0b6b7ab9b9 | release note draft: same |
+| 9206b983a6f7594fc685032d8c2275f6fd836cad11f32fb481655ce258a64550 | 26d48d1869f05ae1e95864b0088c47b935821554f0d04bfeac0f203904bf0a3d | release note draft: same |
+| 9206b983a6f7594fc685032d8c2275f6fd836cad11f32fb481655ce258a64550 | b9292279995d373bc44aaa484ff4acde34ca9fec2bfbdca56cdea3df5b70a150 | release note draft: same |
+
+Boundaries unchanged: no path/extension/directory exemption, no regex
+relaxation for a real literal, no hooksPath override, no `--no-verify`, no
+history rewrite. The hook logs every accepted receipt to stderr
+(`warden: reviewed non-secret match blob=… match=…`).
