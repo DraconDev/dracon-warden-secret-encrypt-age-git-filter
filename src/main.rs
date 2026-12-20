@@ -5900,9 +5900,7 @@ canonical_secret_matches() {
 # Everything else still blocks: a bare dotted value whose final segment is
 # not ALL_CAPS, a bare single identifier, digit-bearing literals, `hunter2`-
 # style values, letter-only passphrases, every quoted value and every
-# provider-token lane. v0.113.20 also dropped dotted and camelCase tokens
-# with no digit; that rule was removed in v0.113.21 because it let a dotted
-# lowercase value through.
+# provider-token lane.
 #
 # Trailing statement punctuation (`, ; : ) ] } >`) belongs to the LINE, not
 # the value, so it is peeled before judging — otherwise a bare digit-bearing
@@ -5965,7 +5963,7 @@ secret_reference_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBpc01ISmE2T3YxdVVzQnlPNGNUMzZzdStLZXNUZXlURnRxUVY0VTR1VGw0CnQxQmdQc2RWbDBYK1I0ZDBYRGh3UGhrREc3Qm1Icll3SlVlRUtuaUE0MDQKLT4gWDI1NTE5IDN5MTBlSnZXcUtTekFORHFCcnhmZDYrV01nTVp0Z3J6ME15MmNySFBZbncKVklJNEFmTzl5a3VaQ1FHUHNQSldtS09YNWVodDltOTNRcWU3bzRyT0U2VQotPiBYMjU1MTkgV1YwZXdEc3VQalMyWWdrWHJLSmhncjR4bExteVI1OENld3ZxMGoyTEFpSQpwd2I2YUozZjQvTDlrcDZYNW1WamhrVHdqRExnbkVwSCtwcDUyMXpTTE5nCi0+IFgyNTUxOSBYbkRkbHRCWU5VeWNlOWpxSGcyeDBVb3JyS3lEZHVLZi91WWRhdVNDUUNvCnN4NWF4WWMrN0NwZTRwODF5NmZBbktvdG11cFZNTDM0bzRFZUc4YndVQmsKLT4gWDI1NTE5IHduaEJqNWkrOU9RbU5mRm45akZueVRpM3VlaUNqQS9RWWNSc3lnb2lKa3MKbXVYZ0loR1hHRnZ0czkwTVA4RkJJeFpNOFFNWGxvQ2RDd3cwc1BFNisyOAotPiB8SC1ncmVhc2UKZ0tsS2IvaGxnUDVVWjFhb0RuaVJ6MTlCQytrdWFGd3lzT1dRWXA2YkxOUXRHUHBBeGtLZFQraDBEUG1hMDNDMQpOMFVDMGcKLS0tIGRRM3R4T0tZaTZ0a21jZzV6STdZTjRUY1ZwQ0tkakhjR3YraFN5b3VHemcK4V3C7XrOr0bODkh709Q5HYg5XVYH/cPsxQhO9J2dj5UjpirzFJFDniwZhv05IiU8zj7zJA==]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAvbVJzYkpYN1BTZEZjOHl5bzNVY3UvS092ZmxHOHkrYUNqaVZob1hoQ2dvCmowVUVIa1B0Umg3SEVjaVNoR0owZmdHcjlPZmtKb3VVYlY4V0pQekwyQzAKLT4gWDI1NTE5IERsT2xVSGlsQmh4N1h4SDRRRUxNUk1LNW05NWJ6Zy91TmFxbEpRdDNPbVEKS1hBU3pscnYzbjRSeFNuOHNCNW5uazZqVnZzRXZlczNwKy9EUEVydi94UQotPiBYMjU1MTkgSDVVdmtSOWVFdU9BSFVwaTdFVTJDc3dNK1AzNHdDb1BTV1BKSElxY0RRNApRcDJ1NURDTTNnSGtKd1ZUSUdGSmJhUXhtSGRYSGJEUm1LUk5pZ25mMVp3Ci0+IFgyNTUxOSB2ampacG1vZHJxSmlydUlTSlZ3NkFZUzRDT1BVRGpDTG95TmMzVWZVT21jCkpjNG03Mk9yQWxZY0d0V0VRNE43SWN2MkwvMldYZkYyNEdXZzM2WlYvME0KLT4gWDI1NTE5IEJmdFNDZ0RVOFNxc2FLbm1Fb3Z5Z1g3cVkzalBWbGFvUld3Wi8xODVaa1kKNTBNTjk2dUdPdlIrRzB1TWQ4OVU1VmpCOGFhNVR6RW5GcThPcTdKR01VSQotPiAzMS4tZ3JlYXNlCnFCanFwN3FBVXY4Ci0tLSBxYjFPWnlzTmtSbEFwN3ZuWmZyRWVjTk5QZU42T1Z3czBOc0xQcE5BOHRnCjBI6coZqZW0UNe2E7NiDs6B5asFCAWOgtqi/Z9H76UQMzxGPUCDaY3rg/ctyWf27GLr8c8=]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.
