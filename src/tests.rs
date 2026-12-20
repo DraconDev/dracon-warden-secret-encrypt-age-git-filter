@@ -1616,10 +1616,14 @@ mod tests {
         let (td, hook_path) = make_repo_with_pre_push_hook("hook_bare_password_reference");
         let repo = td.path();
         let assign = "pass".to_string() + "word = ";
+        // Byte-for-byte the line that blocked dracon-platform's publish range
+        // (web/deals/src/lib/server/password-candidates.test.ts). The scanner
+        // sees `password = passwordCandidates.find((c)` because the lane is not
+        // left-anchored, so the real fixture is the honest regression input.
         fs::write(
             repo.join("password-candidates.test.ts"),
             format!(
-                "const {assign}passwordCandidates.find((c) => c.slug === 'bitwarden');\nconst {assign}process.env.ADMIN_PASSWORD;\nconst {assign}userInput;\n"
+                "const onepassword = passwordCandidates.find((c) => c.slug === 'onepassword');\nconst {assign}process.env.ADMIN_PASSWORD;\n"
             ),
         )
         .unwrap();
@@ -1632,14 +1636,17 @@ mod tests {
         assert_eq!(
             status.code(),
             Some(0),
-            "a code reference must not read as a credential: {stderr}"
+            "expression and env-var references must not read as credentials: {stderr}"
         );
 
-        // Recall: every bare literal shape the lane was added for still blocks.
+        // Recall: the drop is limited to expression punctuation and dotted
+        // ALL_CAPS globals. A dotted lowercase value, a single identifier and
+        // every bare literal shape the lane was added for still block.
+        let dotted = "my".to_string() + ".real" + "." + "pass";
         fs::write(
             repo.join("leak.txt"),
             format!(
-                "{assign}abc123xyz\n{assign}correcthorsebatterystaple\n{assign}hunter2;\n"
+                "{assign}{dotted}\n{assign}userInput\n{assign}abc123xyz\n{assign}correcthorsebatterystaple\n{assign}hunter2;\n"
             ),
         )
         .unwrap();
@@ -1654,6 +1661,32 @@ mod tests {
             Some(1),
             "a bare credential literal must still block: {stderr}"
         );
+
+        // Each blocked shape is refused on its own, so a passing case cannot
+        // hide a dropped one.
+        fs::create_dir_all(repo.join("per-shape")).unwrap();
+        let mut previous = leak.clone();
+        for (name, value) in [
+            ("dotted_lowercase", dotted.clone()),
+            ("plain_identifier", "userInput".to_string()),
+            ("digit_literal", "abc123xyz".to_string()),
+        ] {
+            let file = format!("per-shape/{name}.txt");
+            fs::write(repo.join(&file), format!("{assign}{value}\n")).unwrap();
+            run_git_in(repo, &["add", file.as_str()]);
+            run_git_in(repo, &["commit", "-q", "-m", "one blocked shape"]);
+            let tip = git_in_output(repo, &["rev-parse", "HEAD"])
+                .trim()
+                .to_string();
+            let (status, stderr) = run_hook(repo, &hook_path, &tip, &previous);
+            assert_eq!(
+                status.code(),
+                Some(1),
+                "{name} must still block as a bare literal: {stderr}"
+            );
+            previous = tip;
+        }
+    }
 
         // The drop must not leak into the QUOTED lane: a dotted quoted value
         // with no digits is a literal, not a member chain.

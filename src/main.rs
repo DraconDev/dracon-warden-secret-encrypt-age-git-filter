@@ -5930,9 +5930,15 @@ secret_reference_matches() {
         # Quoted lanes carry a first character outside the lane class.
         if (val !~ /^[A-Za-z0-9_.$@+~^!%&*-]/) { print cand; next }
         val = peel(val)
+        # Expression punctuation can never be part of a credential literal.
+        # This is what clears `passwordCandidates.find((c)` without touching
+        # the quoted or provider-token lanes.
         if (val ~ /[][(){}]/ || val ~ /=>/) next
-        if (val ~ /[.]/ && val !~ /[0-9]/) next
-        if (val ~ /^[a-z][A-Za-z0-9]*[A-Z]/ && val !~ /[0-9]/ && val !~ /[^A-Za-z0-9]/) next
+        # A dotted chain whose LAST segment is an ALL_CAPS global is an env
+        # var or module constant such as process.env.ADMIN_PASSWORD. Every
+        # other dotted value (for example a dotted lowercase passphrase)
+        # still blocks.
+        if (val ~ /^[A-Za-z0-9_$]+([.][A-Za-z0-9_$]+)*[.][A-Z][A-Z0-9_]+$/) next
         print cand
       }'
 }
@@ -5958,7 +5964,7 @@ secret_reference_matches() {
 #  web/games/wip/fp-nocull/art-source/key-art/night-market-raw.png, in the
 #  unpushed dracon-platform commit c8d7eaf390 (blob f56618effbc2), is
 #  AI-generated key art (agnes_image, 768x768 RGB). The scan matched
-#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBtNjVlUEZlaFNxeElnSjJ4cHBCRjVRSnliQzRBUHRab2x5dXZZS1pXRmdzCko1U3N6bU1VRUN3MGc5NkFMRWVmTXNxdFFQMTh5b1Z0WVdMUExYek1NZkEKLT4gWDI1NTE5IEVqUThWSW40bGtLUndxc3ZUMW9TZTB6UlU2c3g3T2hCRytPR2srdW5ISHcKWkVza1FRYmw5N1FoeXQ1SUkwUTZITENOQVB5TnlDRTd5L2kySEtDb3FvWQotPiBYMjU1MTkgd3kwSExJMExQSFZ3Y05YdnRXWGRXeDZIT2s4R045dkpoTVBqK2w3Q2N4bwpNd0VTei9UVEFZbmNNY3BnYVNlaE5yLzRjSjBNY1I0ZHlaZGMxSmtZWVlFCi0+IFgyNTUxOSBaVHFSNFEzVm01M3pYQVJCNXp4aStERnNaSHdJbStkZEtCNVpONTZOdDJFCk02UzBYcHRRbGRlRFc5VDlhU1prZ3I5S3htWmJJWDYva1BvVEd5YUU2N0UKLT4gWDI1NTE5IERyUkdsVzluUWRIVC9tM3ltV3hIVEpzRkJhZGNLaEhXYnZycFZITTRDRGMKemtmNHhMUjd2ODlDajI3N3Rremd0OVFWaUQvZWg4bndZVkFtRmpjelJxVQotPiBSQkwhLWdyZWFzZSBrSk8uClRvZXpKNzAKLS0tIHZiVHNWclpIQjMxZXlMS1pTaS8xRTVHOWFaaUI1SDZxbzg2T1I2M05qbzgKxsssoAun81pWcmkdo1olSev4UUtjoZKfVEm6ZGOShq/vjbWhrJrnksovLivLJioOxCl0Hw==]`: 20 bytes of compressed IDAT pixel data that happen
+#  `[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBIN0tLY2lveGJKak5IdFdLQlBXLzFxeTNqR2w2Ti8wOHh5Wm1wWjdhYVY4ClZsQW5YV3BFTjFYQXJIcUxEMFR4Uy9VcjdJc0tCOExDVnZrcjcwcDIvV00KLT4gWDI1NTE5IEJlRHhpMmFDelJzUnBQRkwraENmT055dy9xMm04UzZwVEpHR1Jidnc2MncKU25kYVJQSWh5ZGMwOGxISE9sZk1HVm9mR1IzYWgwTnl1Ty8xWEFZVHlaYwotPiBYMjU1MTkgdlZsV0xCS1pNMlg2cWZFbTB4dkFHcUU1OHlXMHN6WHpjYWtFZGw3VUFBcwptakNBZXR3RC8xS0Vqdk9QVm9FWVBQclVZaGh4cFN4K1pMTmxORDJOL1hjCi0+IFgyNTUxOSBHeDNUOTFUaTJNVXRCRjVHWVhDWWFmNFg4QmxGb1p3NnJmRHY0dzFOWWhJCnlMSFlqRklpWVo5SUdEUDdBVDZvRGgwVUZIS2ZtNlpNZ2pTNlRsQlc5cUEKLT4gWDI1NTE5IE5MemhOajdCYmxrOVlrMHRHVFVxc0hRMlhydGZ4UnlLdDNYSHVKWk82d2sKZVpXOEdCQlowRmViVEdsT1BKdzFHYmdtQUVSbXg4MzlicjFNM3lxOWNJWQotPiB+LWdyZWFzZSA+PzJEN3wgIkwqaWJlewpMTUNnUXRFCi0tLSBibEFIZVcrV1ZnS2d5ZXM5S1VNUjBLUkNwNFNXUmFWQmIzOFlZaU9qN1N3CnPrd86z24ESL79l04Xah1N0mc9z7iQ2I+hFYzs2RlXmk1/Njs0qQNkV7R4H4VJ/+gtL4O8=]`: 20 bytes of compressed IDAT pixel data that happen
 #  to satisfy AKIA[A-Z0-9]{16}. They are not an AWS access key. The blob was
 #  deleted inside the same unpushed range (commit 3303148766) and exists on
 #  no remote, so accepting it publishes nothing.
