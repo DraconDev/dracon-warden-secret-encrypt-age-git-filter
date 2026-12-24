@@ -1,6 +1,7 @@
 //! Secret scanning patterns and detection.
 
 use anyhow::Result;
+use once_cell::sync::OnceCell;
 use regex::Regex;
 
 use crate::is_inside_secret_tag;
@@ -12,9 +13,18 @@ pub struct SecretFinding {
     pub snippet: String,
 }
 
+#[derive(Clone)]
 pub struct SecretScanner {
     patterns: Vec<(String, Regex)>,
     full_regex: Regex,
+    /// `full_regex` with every `\b` removed, so it matches everywhere
+    /// `full_regex` does and possibly elsewhere. Only ever used to skip
+    /// text that cannot match; `full_regex` still decides every match.
+    ///
+    /// Unicode `\b` makes the regex crate's DFA give up on non-ASCII
+    /// input and fall back to an engine ~330x slower (14 s against 42 ms
+    /// on a 33 MB JSON file). `None` means "always use `full_regex`".
+    prefilter: Option<Regex>,
     /// The ONE secret-tag prefix this scanner treats as "already
     /// encrypted" when skipping a match. FIXED 2026-10-09 (audit F123):
     /// was implicitly "any `[<name>_SECRET:`", which suppressed the scan
@@ -679,8 +689,46 @@ impl SecretScanner {
     /// ADDED 2026-09-16: runs on every non-hatched text file including
     /// unprotected source files. See `tier1_patterns` for the membership
     /// bar and `smart_clean_with_path` for the call site.
+    ///
+    /// Compiled once per process: the filter driver calls this per file.
     pub fn new_tier1() -> Result<Self> {
-        Self::build_from_raw(&Self::tier1_patterns())
+        static TIER1: OnceCell<SecretScanner> = OnceCell::new();
+        TIER1.get_or_try_init(Self::build_tier1).cloned()
+    }
+
+    fn build_tier1() -> Result<Self> {
+        let patterns = Self::tier1_patterns();
+        let mut scanner = Self::build_from_raw(&patterns)?;
+        // Dropping a zero-width assertion can only widen what a pattern
+        // matches. The textual replace is safe for these built-in patterns
+        // only: a custom pattern could contain an escaped backslash
+        // followed by `b`, or a negated form.
+        let widened = patterns
+            .iter()
+            .map(|(_, p)| format!("(?:{})", p.replace(r"\b", "")))
+            .collect::<Vec<_>>()
+            .join("|");
+        scanner.prefilter = Some(
+            regex::RegexBuilder::new(&format!("(?sm){}", widened))
+                .size_limit(10 * (1 << 20))
+                .dfa_size_limit(5 * (1 << 20))
+                .build()
+                .map_err(|e| anyhow::anyhow!("invalid tier-1 prefilter: {}", e))?,
+        );
+        Ok(scanner)
+    }
+
+    /// Next `full_regex` match starting at or after `at`.
+    ///
+    /// Every match start is also a prefilter match start, so nothing before
+    /// the prefilter's leftmost hit can match and the search may resume
+    /// there. `find_at` keeps the preceding text visible to `\b`.
+    fn next_match<'h>(&self, content: &'h str, at: usize) -> Option<regex::Match<'h>> {
+        let from = match &self.prefilter {
+            Some(prefilter) => prefilter.find_at(content, at)?.start(),
+            None => at,
+        };
+        self.full_regex.find_at(content, from)
     }
 
     /// Shared builder: compile `patterns_raw` into per-pattern regexes
@@ -719,6 +767,7 @@ impl SecretScanner {
         Ok(Self {
             patterns,
             full_regex,
+            prefilter: None,
             secret_tag_prefix: format!("[{}:", crate::DEFAULT_SECRET_MARKER),
         })
     }
@@ -782,6 +831,7 @@ impl SecretScanner {
         Ok(Self {
             patterns,
             full_regex,
+            prefilter: None,
             secret_tag_prefix: format!("[{}:", crate::DEFAULT_SECRET_MARKER),
         })
     }
@@ -889,7 +939,18 @@ impl SecretScanner {
         let mut new_result = String::new();
         let mut last_end = 0;
 
-        for mat in self.full_regex.find_iter(content) {
+        // Built-in patterns never match empty text; the guard keeps a custom
+        // one that does from looping forever.
+        let mut search_from = 0;
+        while let Some(mat) = self.next_match(content, search_from) {
+            search_from = mat.end();
+            if mat.is_empty() {
+                match content[mat.end()..].chars().next() {
+                    Some(c) => search_from += c.len_utf8(),
+                    None => break,
+                }
+                continue;
+            }
             let matched_str = mat.as_str();
 
             // 1. SAFEGUARD: Check if we are inside an existing tag
@@ -1290,4 +1351,91 @@ fn foreign_marker_does_not_suppress_the_scan() {
     let own = format!("[DRACON_SECRET:{body}]");
     let out = scanner.scan_and_replace(&own, |_, _| "[ENCRYPTED]".to_string());
     assert_eq!(out, own, "the configured marker must still fold the scan");
+}
+
+/// The prefilter must be invisible: same matches, same order, same bytes as
+/// iterating `full_regex` directly, including where `\b` rejects a token
+/// because of a neighbouring non-ASCII letter.
+#[test]
+fn tier1_prefilter_does_not_change_results() {
+    let fast = SecretScanner::new_tier1().unwrap();
+    assert!(fast.prefilter.is_some());
+    let mut plain = fast.clone();
+    plain.prefilter = None;
+
+    // Assembled at runtime so the clean filter leaves this source alone.
+    let body = "Ab1".repeat(12);
+    let hex = "0a".repeat(32);
+    let tokens = [
+        format!("{}_{body}", "ghp"),
+        format!("{}-{body}", "sk"),
+        format!("{}-proj-{body}", "sk"),
+        format!("{}-or-v1-{hex}", "sk"),
+        format!("{}_v1_{hex}", "dop"),
+        format!("{}IA{}", "AK", "Z".repeat(16)),
+        format!("{}_{}_{}", "re", "a".repeat(8), "b".repeat(24)),
+        format!(
+            "{0} PRIVATE KEY-----\nx\n{1} PRIVATE KEY-----",
+            "-----BEGIN", "-----END"
+        ),
+    ];
+    let around = [
+        "",
+        " ",
+        "x",
+        "_",
+        "-",
+        "é",
+        "日",
+        "\u{301}",
+        "\n",
+        "\"",
+        "[",
+        "[DRACON_SECRET:",
+        "ta",
+    ];
+    let mut all = String::new();
+    let mut replaced = 0;
+    for token in &tokens {
+        for before in around {
+            for after in around {
+                let text = format!("ü {before}{token}{after} é");
+                let want: Vec<_> = plain
+                    .full_regex
+                    .find_iter(&text)
+                    .map(|m| m.range())
+                    .collect();
+                let mut got = Vec::new();
+                let mut at = 0;
+                while let Some(m) = fast.next_match(&text, at) {
+                    at = m.end();
+                    got.push(m.range());
+                }
+                assert_eq!(got, want, "{text:?}");
+                let mark = |name: &str, s: &str| format!("<{name}:{}>", s.len());
+                let out = fast.scan_and_replace(&text, mark);
+                assert_eq!(out, plain.scan_and_replace(&text, mark), "{text:?}");
+                replaced += usize::from(out != text);
+                all.push_str(&text);
+            }
+        }
+    }
+    let mark = |name: &str, s: &str| format!("<{name}:{}>", s.len());
+    assert_eq!(
+        fast.scan_and_replace(&all, mark),
+        plain.scan_and_replace(&all, mark)
+    );
+    assert!(replaced > 100, "the corpus must exercise real matches");
+}
+
+/// The widening only removes `\b`; any other look-around in a tier-1 pattern
+/// would need its own argument for why the prefilter stays a superset.
+#[test]
+fn tier1_patterns_use_no_other_assertions() {
+    for (name, pattern) in SecretScanner::tier1_patterns() {
+        assert!(!pattern.contains(r"\\"), "{name}");
+        for bad in [r"\B", r"\b{", r"\A", r"\z", "^", "$", r"\<", r"\>"] {
+            assert!(!pattern.contains(bad), "{name} uses {bad}");
+        }
+    }
 }
