@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The clean filter is much faster on large text files containing non-ASCII characters. Unicode `\b` in the tier-1 patterns forced the regex engine onto its slow path (about 2 MB/s); a boundary-free prefilter now skips text that cannot match, and the original pattern still decides every match, so output is unchanged. The tier-1 scanner is also compiled once per process instead of once per file.
+- The clean filter is much faster on large text files containing non-ASCII characters. Unicode `\b` in the tier-1 patterns forced the regex engine onto its slow path (about 2 MB/s); a boundary-free prefilter now skips text that cannot match, and the original pattern still decides every match, so output is unchanged. The tier-1 scanner is also compiled once per process instead of once per file. Ships in `dracon-security` 0.4.3, which this release requires.
+
+### Fixed
+
+- The pre-push scanner no longer refuses code that only assigns an expression to a variable named `password` (see `release-notes-v0.113.21.md`). This was written for 0.113.20 and narrowed in 0.113.21; neither was published to crates.io, so this is the first published release with it.
 
 ## [0.113.19] - 2026-12-10
 
