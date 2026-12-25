@@ -373,7 +373,7 @@ fn resmudge_apply_waits_safely_and_releases_the_fence_after_publication() {
     )
     .unwrap();
     let plaintext =
-        b"# synthetic encrypted fixture\nTOKEN=[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBqTlhPelI5QnhUREpwa29ISnZjSmY2RnFyb3FMMkRGdGsyWEc0NmRBMmo4CnJqTUtaSzFidGpBV1NhSjhNUkI1d1VqMzFLaXdMQTJ6bUc0OHh2em10WGcKLT4gWDI1NTE5IExVdGEwR2NYTXVzczgrWnFjQXFvcEJ3eXplcUxaZ3B4QU1YV3pJcUxkVzgKOGtjeG5iRWNjL0ZQM1NmditxaEI5bHlGWnJVOWlPUDhtQWh0QWxBeStESQotPiBYMjU1MTkgYUR4L2l1bExKNnVQVE5jaGpCanZLRnd0Q2FtTGhZUE04eVNEZ0JiTFdGVQptbVZWdm52ZTAzRExpVnJFbk9zT2gwb3lnaitydEgxVW9hbkFyK3h4T0ZNCi0+IFgyNTUxOSB2czRUOTJnU0Q3RFRqc1hYUlg5Qm9rVW4zeGhIZkl1OE9xWHphcy9mbjFrCjhMN2dIVC91RVQ5c3N5YWNic3Vjd01CVG9xdEZDUk9lNytJazRwdEV6Y3cKLT4gWDI1NTE5IDV1bjVlS25zK0pQanAydDlQcEtJMHRua1BOWkJuREh4TEZSY0pUangrU3cKdnpRdXdKNGVzQXJhdGZiTWFYMEJPWmhSL09jcVB2TURYSnR3QkhKc1QxQQotPiBgJW0zLWdyZWFzZSArd2slU0tlIEJ8IScKUjNxY2ViOVB0TlBhbXJGVGlESzNxSjMwRW56V2xJd3o1QQotLS0gbkllY3lmRVlaU1FuRXZjcEVxa3J0Q0FuYUQwcG5IRHROd2RGZ0FJQmJQOAr4x1yYbych22HT0bLCWTF09iLjzMfuSFjayNituwmVTGmiUcPCecslxd4Trc13sT3VIkLZyCz5fVdxfTz3AUmYaNexEcEoXSo=]\n";
+        b"# synthetic encrypted fixture\nTOKEN=[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA3SzZMYllPcnpPOG5CV3l1a3ZjYVNhM0tyV1pOL0dhbXlMekY3Z1IzNDFzCmNzYWwvTk1RRXlQWUlmck95LzY3ZGRZZkFjdnZvaFdvOE9TODlycURNeUkKLT4gWDI1NTE5IFp1bVNwR0xrdjhCYmdtTjJkR1hjbzlPeVcybHpqYTYycklYcnN6Tkg5bGsKdnhTTFB1NE5kUEtFdU5LT3lGVnJoTzFUQTNLMG5JVUJwZSthcG1IQXM2awotPiBYMjU1MTkgelpPQXFXTGQrSTJHdGU2MUc1M0ovOEFzam80WFRhcnlQWEZkMFRKTEUwNAp6WTRjbGRzbXpoL3lkNUZjU1A5SmY4dDFITGVJcm51RHd3SjZWQ1lkL3RJCi0+IFgyNTUxOSBCcUl2N2FwV1d1K01menF2Nm80d2tCU2lpVUxQMTFYOWcvN1Y2b3owR1JrCnhIcW5HN2plekdFWmpGdlBFUzhVYk14WHNvZ01RYXdtRU1WVGRxNXdyb2sKLT4gWDI1NTE5IHVoMnBqRC9ucjdmVUVuNVU0WWFGVitNSEtkNjNnbEF3UDV1SW8zZVBva0EKbjh4TVRnWUY0dlRSeVZuMTkrcGQwVE5EUFg1dFl1Z1RRVkFWM3hzL2FFUQotPiA8Qi1ncmVhc2UgN3tTIEk7fgo5QQotLS0gSmRZcjU4Y0ZhZGhYQVd4QTlJUG81SzNmbzN0NlphSVFOMWVMWjdkVnhGbwrLurWKap/nxH/tXoXZAHthe+wq5INrVs65Ux27oERG4+/+hRdV2pwylh7445Lqtgqnc8rG9BzrQ3OaTZk4lVl7W9HR/L2/zsQ=]\n";
     let mut clean = warden_with_policy(&home, &policy, &global_gitconfig)
         .args(["filter-clean", ".gitignore"])
         .current_dir(&repo)
@@ -534,7 +534,7 @@ fn resmudge_apply_fences_gitattributes_through_final_close_against_cooperative_w
         "protected_patterns = [\".gitattributes\"]\nrepo_roots = []\n",
     )
     .unwrap();
-    let plaintext = b"*.png filter=dracon\n# TOKEN=[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBxaldNK1J4Qm9ueC9KNHdVeDhWaE5jMVFDQjIxWjdIY3hOSXU4c2NOaTFFCnZTN25tb3lOZXF2bnBrRnhmaGpBQWorbWkvMGJQeGZ1bWpBUHducTZYTGsKLT4gWDI1NTE5IE4yczRhSUo5akh2cG56UFNnNjFLejVDazNUZ0d5eVI5elFocHpjalhqSDAKejdaelZ2NE40Y0ZCcTBrajkwcmdSWngweVoyQmtjVDVxYzB2TU5QUnFvbwotPiBYMjU1MTkgQzd5eUlJWUNhYlFQcEpvL1Z5Q0VTM0MweUdvd043WFZramkzNGlrZHFoVQpINUQ4Ym9QeC9sMUJTZDhHMUQ3UEJreTZTVEhTRDJWWk5uOWJjckQ2VnVBCi0+IFgyNTUxOSBqRmZCL1ZqYUl0Y3YrMlpHb2FFcTRyZDlyTnErWjNnSjdVVHFya2NlNDBzCndaM1dVNVU5SkJ1eTVCeGhEUmM5MFpuYndoRzZUVDdHUHJBR0puVmNaS0UKLT4gWDI1NTE5IGNmT0VUbUNDRVl1VGRqVm11c0xrZHNpZHZGRGs0a2Y1bnJid2ZoaXJLMG8KbDNsckVlbVZ2Ym9CTUxQT3k5YnRUcXBDTlU1MHcwcEVlaGdhR2tYTEoycwotPiBYLix+Qi86LWdyZWFzZSBDOT1AayAib1x3Iy01UiAkQEBESyB8CmkrdGR0WDN6RjlsQkxEQ2dSdklJaEw3enlrMkRPWWZCeHpaZ3g4RWtNVzBKYmgxT1FPTTZXL2pvR1c5d1RRTnIKK25KSTd5UDJOMjdvMU4xRUhkaFJIUXcKLS0tIDRBbXlZRmo4VElxZ0NXMFd4U29sTVJWUEQzOTNBYThzcVpUdEZCcG1GVmsK+X99wcGPFKlsKaLXhjNNWEFkjkK8FF5ke4tpq7QubXcvRk4y/6VuHqo/8uLxNKoeJKfiA1wYRgGTXBET0gJB7EOm3xvftSI4]\n";
+    let plaintext = b"*.png filter=dracon\n# TOKEN=[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA3bHpIRUZUU3lRcHptUzJTeEU2VnVkYjFpSklBUjlzeEtXakxpKy9TRWpVClRPOTBldC9BdXhrY2wrQWZYUFdJWm4zTWd3RkpYNjRvM0hkd040a3ZaeFkKLT4gWDI1NTE5IEExa3lPdXBFM0pYVmwzUTVtRkR0OFd4cDZaZG81TTlyZDJDNTExcDF6a00KSVRvemJMbFhCbWZJMTg5aDR5c0ZHWU95OXpzZThnRE1rWlpuUTdWU3JOVQotPiBYMjU1MTkgVlBqM2dpYVMwR012M1NpR2FwWkk1ZFJjeXVTbmtYQ2pQNWlyT1BFR3RCcwpZS1ZOdW5aTER6ZnA0UDZ3U043NjVKRG9NVFlqQWZVNVN3QmlOenJXTUQ0Ci0+IFgyNTUxOSA4UGdoQ2hINGw4dG91eEtWSnI3WlZ0MnNGelVwSFNJUUpFc2I3SGMvNWc0Ck1BSFRIeVdldEVkcjJ5ZDhpRWhYdS9VNFdaeS92SnN1WUwxOTRSRENRSDQKLT4gWDI1NTE5IGJraTlFSHFxdTBXL01ScnJYUlNOWUZiTUQydnZaT0dYUUQ5b2RXVENMa3cKcVVjdHBKeTlPanZTc1M4dW52d2JrQnVxUmdnQTRiR05ZY3RTYWNHNHFLZwotPiA0fE4tZ3JlYXNlIG9gejJ+O2EgJFRoIGJzRGs8ZVgkIEhlNApMUG1WZ2xYdQotLS0gSDRhc2RqcUpCclFSVGR3bkZDdytKbVRBR1NmRjJ3Q3dVeVI5czZBVzZkcwqF5F5bKj6vr0Nd/99SnZ1H0fJOviqYX/8jzfdOgKAFisA27n8ecLojwK2mRMA0DVj12ipBs7Z4rIEcOBQHnf+j8nTbArlljLg=]\n";
     let mut clean = warden_with_policy(&home, &policy, &global_gitconfig)
         .args(["filter-clean", ".gitattributes"])
         .current_dir(&repo)
@@ -576,7 +576,9 @@ fn resmudge_apply_fences_gitattributes_through_final_close_against_cooperative_w
     assert_eq!(staged_ciphertext.stdout, ciphertext);
 
     // A read lease lets resmudge inspect the target, then blocks its actual
-    // write-open. SIGIO marks that exact boundary so a second real Warden CLI
+    // write-open. The kernel then reports the lease as breaking (F_GETLEASE
+    // returns the type it must be downgraded to), which marks that exact
+    // boundary without depending on SIGIO delivery, so a second real Warden CLI
     // writer can be queued behind the same per-worktree fence before we release
     // the lease. The second writer records what it sees after admission.
     let ready = tmp.path().join("lease-ready");
@@ -586,10 +588,14 @@ fn resmudge_apply_fences_gitattributes_through_final_close_against_cooperative_w
 import fcntl, os, signal, sys, time
 from pathlib import Path
 fd = os.open(sys.argv[1], os.O_RDONLY | os.O_CLOEXEC)
-signal.signal(signal.SIGIO, lambda _sig, _frame: Path(sys.argv[2]).write_text("breaking"))
+signal.signal(signal.SIGIO, lambda _sig, _frame: None)
 fcntl.fcntl(fd, fcntl.F_SETLEASE, fcntl.F_RDLCK)
 Path(sys.argv[3]).write_text("ready")
+marked = False
 while not Path(sys.argv[4]).exists():
+    if not marked and fcntl.fcntl(fd, fcntl.F_GETLEASE) != fcntl.F_RDLCK:
+        Path(sys.argv[2]).write_text("breaking")
+        marked = True
     time.sleep(0.005)
 fcntl.fcntl(fd, fcntl.F_SETLEASE, fcntl.F_UNLCK)
 os.close(fd)
@@ -631,16 +637,29 @@ os.close(fd)
     wait_for_path(&ready, "the .gitattributes read lease");
 
     let fence_path = repo.join(".git/dracon-canonical-writer-v1.lock");
+    let resmudge_log = tmp.path().join("resmudge.log");
+    let resmudge_output = std::fs::File::create(&resmudge_log).unwrap();
     let mut resmudge = KillChildOnDrop(
         warden_with_policy(&home, &policy, &global_gitconfig)
             .args(["resmudge", "--apply"])
             .arg(&repo)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stdout(resmudge_output.try_clone().unwrap())
+            .stderr(resmudge_output)
             .spawn()
             .unwrap(),
     );
-    wait_for_path(&breaking, "resmudge's blocked .gitattributes write-open");
+    let blocked_deadline = Instant::now() + Duration::from_secs(20);
+    while !breaking.exists() {
+        assert!(
+            Instant::now() < blocked_deadline,
+            "timed out waiting for resmudge's blocked .gitattributes write-open; \
+             resmudge exit: {:?}, lease owner exit: {:?}, output: {}",
+            resmudge.0.try_wait(),
+            lease_owner.0.try_wait(),
+            std::fs::read_to_string(&resmudge_log).unwrap_or_default()
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
     assert!(
         resmudge.0.try_wait().unwrap().is_none(),
         "resmudge exited instead of waiting for the target write-open"
