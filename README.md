@@ -2,7 +2,9 @@
 
 **Git filter + repo hardening tool.** Secret, encrypt, age, git-filter — repository hardening and smudge/clean encryption. Encrypts secrets at rest in git while keeping plaintext in your working tree. Uses git hooks (not a daemon) as an advisory defense-in-depth layer — hooks are client-side and bypassable (`--no-verify`, `core.hooksPath`, fresh clones without `setup-hooks`), so they catch accidents, not adversaries. There is no server-side scan.
 
-![`dracon-warden` commands](https://raw.githubusercontent.com/DraconDev/dracon-warden-secret-encrypt-age-git-filter/main/docs/status-output.png)
+![Dracon Warden page: git hooks, encrypted files, keys and policy](https://raw.githubusercontent.com/DraconDev/dracon-warden-secret-encrypt-age-git-filter/main/docs/status-output.png)
+
+*Sample data, shown in the Dracon web console. The console is a separate app and is not included in this package; `dracon-warden status` gives the same information in the terminal.*
 
 This page is the user guide for `dracon-warden` (also rendered on
 crates.io). This repo is the canonical, live source on `main`
