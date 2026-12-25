@@ -44,6 +44,14 @@ edition = "2021"
 [dependencies]
 dracon-security-kit = { version = "0.1.0", path = "../dracon-security" }
 EOF
+# release.sh verifies the shipped security source matches the required version.
+mkdir -p "$repo/dracon-warden/src/security"
+cat > "$repo/dracon-warden/src/security/Cargo.toml" <<'EOF'
+[package]
+name = "dracon-security"
+version = "0.1.0"
+edition = "2021"
+EOF
 cat > "$repo/Cargo.lock" <<'EOF'
 version = 4
 
