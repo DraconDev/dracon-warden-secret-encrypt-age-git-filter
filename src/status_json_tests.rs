@@ -87,7 +87,10 @@ fn status_document_is_valid_json_with_the_console_keys() {
     assert_eq!(status.managed_repos.filter_configured, 1);
     // A clean repo reports zero findings — never a null body.
     assert_eq!(status.findings.plaintext_marker_files, 0);
-    assert!(status.generated_at.contains('T'), "rfc3339 timestamp expected");
+    assert!(
+        status.generated_at.contains('T'),
+        "rfc3339 timestamp expected"
+    );
 }
 
 #[test]
@@ -171,7 +174,9 @@ fn hook_state_treats_non_executable_hook_as_missing() {
     {
         // Deliberately NOT executable: a silent bypass must read as missing.
         use std::os::unix::fs::PermissionsExt;
-        let mut permissions = fs::metadata(hooks.join("pre-push")).expect("meta").permissions();
+        let mut permissions = fs::metadata(hooks.join("pre-push"))
+            .expect("meta")
+            .permissions();
         permissions.set_mode(0o644);
         fs::set_permissions(hooks.join("pre-push"), permissions).expect("chmod");
     }
@@ -195,8 +200,14 @@ fn keys_index_counts_names_without_reading_secrets() {
     let temp = tempfile::TempDir::new().expect("tmpdir");
     let keys = temp.path().join("keys");
     fs::create_dir_all(&keys).expect("keys dir");
-    write(&keys.join("machine_a.age"), "-----BEGIN AGE ENCRYPTED FILE-----");
-    write(&keys.join("machine_b.age"), "-----BEGIN AGE ENCRYPTED FILE-----");
+    write(
+        &keys.join("machine_a.age"),
+        "-----BEGIN AGE ENCRYPTED FILE-----",
+    );
+    write(
+        &keys.join("machine_b.age"),
+        "-----BEGIN AGE ENCRYPTED FILE-----",
+    );
     write(&keys.join("owner_a.pub"), "age1aaa");
     write(&keys.join("master.pub"), "age1bbb");
     let index = keys_index(&keys);
@@ -246,9 +257,19 @@ fn findings_scan_is_bounded_by_the_limits() {
         time_budget: std::time::Duration::from_secs(5),
     };
     let mut budget = ScanBudget::new(limits);
-    let candidates: Vec<String> = (0..20).map(|index| format!("dir{index}/secret.txt")).collect();
-    let found = scan_repo_markers(&repo, &|_rel| true, &|_repo| candidates.clone(), &mut budget);
-    assert!(found.len() < 20, "byte budget should truncate, got {found:?}");
+    let candidates: Vec<String> = (0..20)
+        .map(|index| format!("dir{index}/secret.txt"))
+        .collect();
+    let found = scan_repo_markers(
+        &repo,
+        &|_rel| true,
+        &|_repo| candidates.clone(),
+        &mut budget,
+    );
+    assert!(
+        found.len() < 20,
+        "byte budget should truncate, got {found:?}"
+    );
     assert!(budget.capped, "truncation must be reported as capped");
 }
 
@@ -267,14 +288,23 @@ fn local_hook_state_reports_partial_and_foreign_hook_sets() {
     let partial = temp.path().join("partial");
     let hooks = partial.join(".git/hooks");
     fs::create_dir_all(&hooks).expect("hooks dir");
-    write(&hooks.join("pre-commit"), "# dracon-warden-managed-hook-v1\nexec true\n");
-    write(&hooks.join("pre-push"), "# dracon-warden-managed-hook-v1\nexec true\n");
+    write(
+        &hooks.join("pre-commit"),
+        "# dracon-warden-managed-hook-v1\nexec true\n",
+    );
+    write(
+        &hooks.join("pre-push"),
+        "# dracon-warden-managed-hook-v1\nexec true\n",
+    );
 
     // A repo whose hooks belong to the user, not to warden.
     let foreign = temp.path().join("foreign");
     let foreign_hooks = foreign.join(".git/hooks");
     fs::create_dir_all(&foreign_hooks).expect("hooks dir");
-    write(&foreign_hooks.join("pre-commit"), "#!/bin/sh\n# user hook\nexit 0\n");
+    write(
+        &foreign_hooks.join("pre-commit"),
+        "#!/bin/sh\n# user hook\nexit 0\n",
+    );
 
     // A repo with a complete warden-owned set.
     let complete = temp.path().join("complete");
@@ -327,7 +357,10 @@ fn status_document_serializes_the_local_hook_block() {
     let repo = temp.path().join("repo");
     let hooks = repo.join(".git/hooks");
     fs::create_dir_all(&hooks).expect("hooks dir");
-    write(&hooks.join("pre-commit"), "# dracon-warden-managed-hook-v1\nexec true\n");
+    write(
+        &hooks.join("pre-commit"),
+        "# dracon-warden-managed-hook-v1\nexec true\n",
+    );
 
     let status = build_status(
         PolicyFacts {

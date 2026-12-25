@@ -231,7 +231,9 @@ fn is_executable_file(path: &Path) -> bool {
 
 #[cfg(not(unix))]
 fn is_executable_file(path: &Path) -> bool {
-    fs::metadata(path).map(|metadata| metadata.is_file()).unwrap_or(false)
+    fs::metadata(path)
+        .map(|metadata| metadata.is_file())
+        .unwrap_or(false)
 }
 
 /// Read the global `core.hooksPath`. A missing git binary, missing config, or
@@ -320,9 +322,7 @@ pub(crate) fn dracon_filter_state(repo: &Path) -> (bool, bool) {
         // The fleet declares the filter as a long-running process
         // (`process = dracon-warden filter-process`); older repos use
         // clean/smudge commands. Either declaration is "configured".
-        if in_section
-            && (trimmed.starts_with("clean") || trimmed.starts_with("process"))
-        {
+        if in_section && (trimmed.starts_with("clean") || trimmed.starts_with("process")) {
             clean = true;
         }
         if trimmed.starts_with("filter.dracon.clean") {
@@ -519,7 +519,11 @@ pub(crate) fn build_status(
                 .as_ref()
                 .map(|path| path.display().to_string())
                 .unwrap_or_else(|| "NOT_FOUND (set DRACON_OWNER_PUBKEY)".to_string()),
-            pubkey_present: facts.pubkey_path.as_ref().map(|p| p.exists()).unwrap_or(false),
+            pubkey_present: facts
+                .pubkey_path
+                .as_ref()
+                .map(|p| p.exists())
+                .unwrap_or(false),
         },
         hooks,
         index,
