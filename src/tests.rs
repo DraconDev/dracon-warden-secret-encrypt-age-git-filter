@@ -5479,9 +5479,22 @@ protected_patterns = ["secrets.json"]
         args: &[&str],
     ) -> (std::process::ExitStatus, String) {
         use std::process::Command;
+        // The hook refuses when `dracon-warden` is not on PATH. Supply a
+        // stand-in so results do not depend on the machine's installation
+        // (CI and the Nix sandbox have none).
+        let bin = tempfile::tempdir().expect("bin dir");
+        let stand_in = bin.path().join("dracon-warden");
+        fs::write(&stand_in, "#!/bin/sh\nexit 0\n").expect("warden stand-in");
+        chmod_755(&stand_in);
+        let path = format!(
+            "{}:{}",
+            bin.path().display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
         let output = Command::new(hook_path)
             .current_dir(cwd)
             .args(args)
+            .env("PATH", path)
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .env("GIT_CONFIG_SYSTEM", "/dev/null")
             .output()
