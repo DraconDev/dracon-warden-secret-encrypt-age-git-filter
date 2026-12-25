@@ -24,7 +24,7 @@
 set -euo pipefail
 
 REPO="${1:-$(git -C "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" rev-parse --show-toplevel)}"
-CANON="dracon-warden-secret-encrypt-age-git-filter"
+CANON="dracon-warden"
 
 names=()
 while IFS= read -r line; do

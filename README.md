@@ -2,7 +2,7 @@
 
 **Git filter + repo hardening tool.** Secret, encrypt, age, git-filter — repository hardening and smudge/clean encryption. Encrypts secrets at rest in git while keeping plaintext in your working tree. Uses git hooks (not a daemon) as an advisory defense-in-depth layer — hooks are client-side and bypassable (`--no-verify`, `core.hooksPath`, fresh clones without `setup-hooks`), so they catch accidents, not adversaries. There is no server-side scan.
 
-![Dracon Warden page: git hooks, encrypted files, keys and policy](https://raw.githubusercontent.com/DraconDev/dracon-warden-secret-encrypt-age-git-filter/main/docs/status-output.png)
+![Dracon Warden page: git hooks, encrypted files, keys and policy](https://raw.githubusercontent.com/DraconDev/dracon-warden/main/docs/status-output.png)
 
 *Sample data, shown in the Dracon web console. The console is a separate app and is not included in this package; `dracon-warden status` gives the same information in the terminal.*
 
@@ -23,8 +23,8 @@ The binary lands at `~/.cargo/bin/dracon-warden` (version 0.113.6 on
 crates.io). Or build the locked source artifact from a checkout:
 
 ```bash
-git clone https://github.com/DraconDev/dracon-warden-secret-encrypt-age-git-filter.git
-cd dracon-warden-secret-encrypt-age-git-filter
+git clone https://github.com/DraconDev/dracon-warden.git
+cd dracon-warden
 cargo build --release --locked
 ```
 
@@ -401,8 +401,8 @@ for new paths. Existing tracked files require a separate migration.
 - `dracon-warden.example.toml` — example config
 - `scripts/` — install-verification tooling
 - `LICENSE`, `SECURITY.md`, `.gitignore`, `.github/` — repo metadata
-- Architecture + invariants: [`docs/SOURCE_OF_TRUTH.md`](https://github.com/DraconDev/dracon-warden-secret-encrypt-age-git-filter/blob/main/docs/SOURCE_OF_TRUTH.md)
-- Design notes: [`BLUEPRINT.md`](https://github.com/DraconDev/dracon-warden-secret-encrypt-age-git-filter/blob/main/BLUEPRINT.md)
+- Architecture + invariants: [`docs/SOURCE_OF_TRUTH.md`](https://github.com/DraconDev/dracon-warden/blob/main/docs/SOURCE_OF_TRUTH.md)
+- Design notes: [`BLUEPRINT.md`](https://github.com/DraconDev/dracon-warden/blob/main/BLUEPRINT.md)
 
 ## Relationship to the Monorepo
 
