@@ -373,7 +373,7 @@ fn resmudge_apply_waits_safely_and_releases_the_fence_after_publication() {
     )
     .unwrap();
     let plaintext =
-        b"# synthetic encrypted fixture\nTOKEN=[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA3SzZMYllPcnpPOG5CV3l1a3ZjYVNhM0tyV1pOL0dhbXlMekY3Z1IzNDFzCmNzYWwvTk1RRXlQWUlmck95LzY3ZGRZZkFjdnZvaFdvOE9TODlycURNeUkKLT4gWDI1NTE5IFp1bVNwR0xrdjhCYmdtTjJkR1hjbzlPeVcybHpqYTYycklYcnN6Tkg5bGsKdnhTTFB1NE5kUEtFdU5LT3lGVnJoTzFUQTNLMG5JVUJwZSthcG1IQXM2awotPiBYMjU1MTkgelpPQXFXTGQrSTJHdGU2MUc1M0ovOEFzam80WFRhcnlQWEZkMFRKTEUwNAp6WTRjbGRzbXpoL3lkNUZjU1A5SmY4dDFITGVJcm51RHd3SjZWQ1lkL3RJCi0+IFgyNTUxOSBCcUl2N2FwV1d1K01menF2Nm80d2tCU2lpVUxQMTFYOWcvN1Y2b3owR1JrCnhIcW5HN2plekdFWmpGdlBFUzhVYk14WHNvZ01RYXdtRU1WVGRxNXdyb2sKLT4gWDI1NTE5IHVoMnBqRC9ucjdmVUVuNVU0WWFGVitNSEtkNjNnbEF3UDV1SW8zZVBva0EKbjh4TVRnWUY0dlRSeVZuMTkrcGQwVE5EUFg1dFl1Z1RRVkFWM3hzL2FFUQotPiA8Qi1ncmVhc2UgN3tTIEk7fgo5QQotLS0gSmRZcjU4Y0ZhZGhYQVd4QTlJUG81SzNmbzN0NlphSVFOMWVMWjdkVnhGbwrLurWKap/nxH/tXoXZAHthe+wq5INrVs65Ux27oERG4+/+hRdV2pwylh7445Lqtgqnc8rG9BzrQ3OaTZk4lVl7W9HR/L2/zsQ=]\n";
+        b"# synthetic encrypted fixture\nTOKEN=[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhajdJN1VZZEhJRVRRR0RXZkFVb1hYSzVHbkZqUkRub0d4S211elhPYlFVCkZ4dE5rOS9Lc3c5aDhuN05Mc2NRS2FtejgzUnk5TjM5N1RoMUlRRmoySUUKLT4gWDI1NTE5IEs1bW1xMUN5REhEcE5RcGMrODhxc3hFQzByNVBDUjhISGdzYzZ6cDB3bWcKd2NiRW1QMGRlZTlBV21yS0RiclZ2OS9iR2xBcjAySy9mTTVVRWNBcXJOcwotPiBYMjU1MTkgeVdHQzVNYzd1VnBoSUtSdlc2dW9KMFFVTzAvN2xjdTdtOFNuREVPb1ZIMAo1cWR4dXFvRUVydTRzbWlHV3NOTmdFUDlhWUZoelYwS09mNHJDUUQvVDRzCi0+IFgyNTUxOSBvTFh3VThnRjhnV3RRQWg3eXZrdCtjZmp4bDRtd0xSdTdCQm53R3BQN0h3CmtocWRIaFhHN3NRem9MTXQzWTJ2T2M2dUhnYzhDZm1FSktCWmEyaEtrZDAKLT4gWDI1NTE5IEkzazBnTVNWb2RFZ3ZPS01XMGtyMnhrR2VZS1FZYm5YM1RJc2xQWno1eEUKd2wvN0lFbFVIVVhnVzlqYTg0Nk1WN1pBeVZYbG4xZnNraFhteVFlVk5KbwotPiA4OGQvLWdyZWFzZSA1QHZ6SksKcExobGFYTjRPdwotLS0gZDNhQXFLYS9IL2tSNm5vZDFmR1NYc0RlZ0hEYUpCUXFUK0hITStLMmNUOApsG/lAGcz/rXfU1afasDzZOzpVLNBtNkXTS3yK8C0NwxVyi1fSrLKoo117MJ9nWQ51oYLMjWa/PAwxTr8LKKvRUFDb6+EkPhQ=]\n";
     let mut clean = warden_with_policy(&home, &policy, &global_gitconfig)
         .args(["filter-clean", ".gitignore"])
         .current_dir(&repo)
@@ -534,7 +534,14 @@ fn resmudge_apply_fences_gitattributes_through_final_close_against_cooperative_w
         "protected_patterns = [\".gitattributes\"]\nrepo_roots = []\n",
     )
     .unwrap();
-    let plaintext = b"*.png filter=dracon\n# TOKEN=[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA3bHpIRUZUU3lRcHptUzJTeEU2VnVkYjFpSklBUjlzeEtXakxpKy9TRWpVClRPOTBldC9BdXhrY2wrQWZYUFdJWm4zTWd3RkpYNjRvM0hkd040a3ZaeFkKLT4gWDI1NTE5IEExa3lPdXBFM0pYVmwzUTVtRkR0OFd4cDZaZG81TTlyZDJDNTExcDF6a00KSVRvemJMbFhCbWZJMTg5aDR5c0ZHWU95OXpzZThnRE1rWlpuUTdWU3JOVQotPiBYMjU1MTkgVlBqM2dpYVMwR012M1NpR2FwWkk1ZFJjeXVTbmtYQ2pQNWlyT1BFR3RCcwpZS1ZOdW5aTER6ZnA0UDZ3U043NjVKRG9NVFlqQWZVNVN3QmlOenJXTUQ0Ci0+IFgyNTUxOSA4UGdoQ2hINGw4dG91eEtWSnI3WlZ0MnNGelVwSFNJUUpFc2I3SGMvNWc0Ck1BSFRIeVdldEVkcjJ5ZDhpRWhYdS9VNFdaeS92SnN1WUwxOTRSRENRSDQKLT4gWDI1NTE5IGJraTlFSHFxdTBXL01ScnJYUlNOWUZiTUQydnZaT0dYUUQ5b2RXVENMa3cKcVVjdHBKeTlPanZTc1M4dW52d2JrQnVxUmdnQTRiR05ZY3RTYWNHNHFLZwotPiA0fE4tZ3JlYXNlIG9gejJ+O2EgJFRoIGJzRGs8ZVgkIEhlNApMUG1WZ2xYdQotLS0gSDRhc2RqcUpCclFSVGR3bkZDdytKbVRBR1NmRjJ3Q3dVeVI5czZBVzZkcwqF5F5bKj6vr0Nd/99SnZ1H0fJOviqYX/8jzfdOgKAFisA27n8ecLojwK2mRMA0DVj12ipBs7Z4rIEcOBQHnf+j8nTbArlljLg=]\n";
+    // Assembled at runtime: a literal token would be encrypted in the committed
+    // source, so a checkout without the key would start from ciphertext.
+    let plaintext = format!(
+        "*.png filter=dracon\n# TOKEN={}{}\n",
+        "ghp_", "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    )
+    .into_bytes();
+    let plaintext = plaintext.as_slice();
     let mut clean = warden_with_policy(&home, &policy, &global_gitconfig)
         .args(["filter-clean", ".gitattributes"])
         .current_dir(&repo)
