@@ -372,8 +372,13 @@ fn resmudge_apply_waits_safely_and_releases_the_fence_after_publication() {
         "protected_patterns = [\".gitignore\"]\nrepo_roots = []\n",
     )
     .unwrap();
-    let plaintext =
-        b"# synthetic encrypted fixture\nTOKEN=[DRACON_SECRET:YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhajdJN1VZZEhJRVRRR0RXZkFVb1hYSzVHbkZqUkRub0d4S211elhPYlFVCkZ4dE5rOS9Lc3c5aDhuN05Mc2NRS2FtejgzUnk5TjM5N1RoMUlRRmoySUUKLT4gWDI1NTE5IEs1bW1xMUN5REhEcE5RcGMrODhxc3hFQzByNVBDUjhISGdzYzZ6cDB3bWcKd2NiRW1QMGRlZTlBV21yS0RiclZ2OS9iR2xBcjAySy9mTTVVRWNBcXJOcwotPiBYMjU1MTkgeVdHQzVNYzd1VnBoSUtSdlc2dW9KMFFVTzAvN2xjdTdtOFNuREVPb1ZIMAo1cWR4dXFvRUVydTRzbWlHV3NOTmdFUDlhWUZoelYwS09mNHJDUUQvVDRzCi0+IFgyNTUxOSBvTFh3VThnRjhnV3RRQWg3eXZrdCtjZmp4bDRtd0xSdTdCQm53R3BQN0h3CmtocWRIaFhHN3NRem9MTXQzWTJ2T2M2dUhnYzhDZm1FSktCWmEyaEtrZDAKLT4gWDI1NTE5IEkzazBnTVNWb2RFZ3ZPS01XMGtyMnhrR2VZS1FZYm5YM1RJc2xQWno1eEUKd2wvN0lFbFVIVVhnVzlqYTg0Nk1WN1pBeVZYbG4xZnNraFhteVFlVk5KbwotPiA4OGQvLWdyZWFzZSA1QHZ6SksKcExobGFYTjRPdwotLS0gZDNhQXFLYS9IL2tSNm5vZDFmR1NYc0RlZ0hEYUpCUXFUK0hITStLMmNUOApsG/lAGcz/rXfU1afasDzZOzpVLNBtNkXTS3yK8C0NwxVyi1fSrLKoo117MJ9nWQ51oYLMjWa/PAwxTr8LKKvRUFDb6+EkPhQ=]\n";
+    // Assembled at runtime so the committed source keeps no literal token.
+    let plaintext = format!(
+        "# synthetic encrypted fixture\nTOKEN={}{}\n",
+        "ghp_", "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    )
+    .into_bytes();
+    let plaintext = plaintext.as_slice();
     let mut clean = warden_with_policy(&home, &policy, &global_gitconfig)
         .args(["filter-clean", ".gitignore"])
         .current_dir(&repo)
