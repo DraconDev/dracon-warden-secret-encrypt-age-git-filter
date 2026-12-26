@@ -28,7 +28,10 @@ impl Drop for Family {
 }
 fn holder(repo: &Path, marker: &Path) -> Family {
     let mut c = command(repo, "10");
-    c.args(["python3", "-c", "import os,time,sys;from pathlib import Path;Path(sys.argv[1]).write_text(str(os.getpid()));time.sleep(8)"])
+    // Newer coreutils `timeout` (seen in 9.11, not 9.8) arms a parent-death signal, so killing the
+    // wrapper would kill the writer too. Clear it (PR_SET_PDEATHSIG = 1): the
+    // tests need a writer that really outlives its wrapper.
+    c.args(["python3", "-c", "import ctypes,os,time,sys;from pathlib import Path;assert ctypes.CDLL(None).prctl(1,0,0,0,0)==0;Path(sys.argv[1]).write_text(str(os.getpid()));time.sleep(8)"])
         .arg(marker).stdout(Stdio::null()).stderr(Stdio::null());
     let child = Family(c.spawn().unwrap());
     let deadline = Instant::now() + Duration::from_secs(3);
